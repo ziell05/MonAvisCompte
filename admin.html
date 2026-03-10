@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonAvisCompte — Administration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f0f2f5; --surface: #fff; --surface2: #f7f8fa;
+      --brun: #0f1923; --brun-light: #1e2d3d; --or: #2d6be4;
+      --accent: #2d6be4; --vert: #1a8a5a; --rouge: #e03434;
+      --texte: #0f1923; --texte-doux: #5a6a7a;
+      --border: #e2e6ed; --shadow: rgba(15,25,35,0.08);
+      --navy: #1a2b3c; --blue: #2d6be4; --blue-light: #e8f0fd;
+    }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--texte); min-height:100vh; }
+
+    /* ── LOGIN / INSCRIPTION ── */
+    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,#0f1923 0%,#1a2b3c 50%,#0d1f35 100%); position:relative; z-index:10; }
+    .login-card { background:var(--surface); border-radius:20px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,.22); isolation:isolate; }
+    .login-hero { background:linear-gradient(135deg,#0f1923,#1a2b3c); padding:28px 32px 22px; text-align:center; border-radius:20px 20px 0 0; position:relative; z-index:1; }
+    .login-logo { font-size:11px; font-weight:700; letter-spacing:4px; text-transform:uppercase; color:rgba(255,255,255,.4); margin-bottom:10px; }
+    .login-logo span { color:#2d6be4; }
+    .login-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:#fff; margin-bottom:0; letter-spacing:-0.5px; }
+    .mode-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface2); position:relative; z-index:5; }
+    .mode-tab { flex:1; padding:13px; border:none; border-bottom:3px solid transparent; background:none; font-family:'Lato',sans-serif; font-size:13px; font-weight:700; color:var(--texte-doux); cursor:pointer; transition:all .2s; position:relative; z-index:5; }
+    .mode-tab.active { color:#2d6be4; border-bottom-color:#2d6be4; background:var(--surface); }
+    .login-body { padding:22px 26px 26px; }
+    .login-field { margin-bottom:13px; }
+    .login-field label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--brun); margin-bottom:5px; }
+    .login-field label .hint { font-weight:300; text-transform:none; color:var(--texte-doux); }
+    .login-input { width:100%; padding:11px 14px; border:1.5px solid var(--border); border-radius:12px; font-family:'Lato',sans-serif; font-size:14px; color:var(--texte); background:var(--surface2); outline:none; transition:border-color .2s,box-shadow .2s; }
+    .login-input:focus { border-color:#2d6be4; box-shadow:0 0 0 3px rgba(45,107,228,.12); }
+    .login-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .login-btn { width:100%; padding:13px; background:linear-gradient(135deg,#2d6be4,#1a52c4); color:#fff; border:none; border-radius:12px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:transform .2s,opacity .2s; box-shadow:0 6px 20px rgba(45,107,228,.35); margin-top:6px; }
+    .login-btn:hover:not(:disabled) { transform:translateY(-2px); }
+    .login-btn:disabled { opacity:.55; cursor:not-allowed; }
+    .login-error { color:var(--rouge); font-size:13px; margin-top:12px; display:none; padding:10px 13px; background:rgba(184,50,50,.06); border-radius:10px; border:1px solid rgba(184,50,50,.15); }
+    .login-forgot { font-size:12px; color:var(--texte-doux); margin-top:12px; cursor:pointer; text-decoration:underline; background:none; border:none; font-family:'Lato',sans-serif; display:block; width:100%; text-align:center; }
+    .login-forgot:hover { color:var(--accent); }
+    .alert-success { color:var(--vert); font-size:13px; margin-top:12px; display:none; padding:10px 13px; background:rgba(61,107,79,.06); border-radius:10px; border:1px solid rgba(61,107,79,.15); }
+    .pwd-bar { height:3px; border-radius:2px; background:var(--border); overflow:hidden; margin-top:6px; }
+    .pwd-fill { height:100%; border-radius:2px; transition:width .3s,background .3s; width:0%; }
+    .pwd-hint { font-size:11px; color:var(--texte-doux); margin-top:3px; }
+    .register-success { text-align:center; padding:8px 0 4px; }
+    .register-success .s-icon { font-size:46px; margin-bottom:12px; }
+    .register-success h3 { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; color:var(--navy); margin-bottom:8px; }
+    .register-success p { font-size:13px; color:var(--texte-doux); line-height:1.7; }
+    @media(max-width:420px) { .login-row-2 { grid-template-columns:1fr; } }
+
+    /* ── LAYOUT ── */
+    #admin-screen { display:none; }
+    .admin-header { background:var(--navy); padding:0 28px; display:flex; align-items:center; justify-content:space-between; height:60px; box-shadow:0 2px 12px rgba(0,0,0,.18); position:sticky; top:0; z-index:100; border-bottom:1px solid rgba(45,107,228,.2); }
+    .admin-logo { font-family:'Syne',sans-serif; font-size:16px; font-weight:800; letter-spacing:-0.3px; color:#fff; display:flex; align-items:center; gap:10px; }
+    .admin-logo span { color:#2d6be4; }
+    .role-badge { font-size:10px; padding:3px 10px; border-radius:20px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; }
+    .role-badge.super { background:rgba(45,107,228,.2); color:#6fa3f7; }
+    .role-badge.merchant { background:rgba(255,255,255,.08); color:rgba(255,255,255,.55); }
+    .header-right { display:flex; align-items:center; gap:12px; }
+    .header-user { font-size:12px; color:rgba(255,255,255,.45); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .btn-logout { padding:6px 14px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:8px; color:rgba(255,255,255,.7); font-size:12px; cursor:pointer; font-family:'Lato',sans-serif; transition:background .2s; }
+    .btn-logout:hover { background:rgba(255,255,255,.18); color:#fff; }
+    .admin-body { max-width:1100px; margin:0 auto; padding:28px 20px; }
+
+    /* ── TABS ── */
+    .tabs { display:flex; gap:4px; margin-bottom:24px; background:var(--surface); border-radius:14px; padding:5px; border:1px solid var(--border); width:fit-content; flex-wrap:wrap; }
+    .tab-btn { padding:8px 16px; border-radius:10px; border:none; font-family:'Lato',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; color:var(--texte-doux); background:none; white-space:nowrap; }
+    .tab-btn.active { background:var(--navy); color:#fff; font-family:'Syne',sans-serif; }
+
+    /* ── STATS ── */
+    .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:24px; }
+    .stat-card { background:var(--surface); border-radius:16px; padding:18px 20px; border:1px solid var(--border); box-shadow:0 2px 8px var(--shadow); }
+    .stat-label { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--texte-doux); margin-bottom:5px; }
+    .stat-value { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; color:var(--navy); letter-spacing:-1px; }
+    .stat-sub { font-size:12px; color:var(--texte-doux); margin-top:2px; }
+
+    /* ── PANELS ── */
+    .panel { background:var(--surface); border-radius:18px; border:1px solid var(--border); box-shadow:0 2px 8px var(--shadow); margin-bottom:20px; overflow:hidden; }
+    .panel-header { padding:16px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface2); flex-wrap:wrap; gap:8px; }
+    .panel-title { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; color:var(--navy); letter-spacing:-0.3px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media(max-width:700px) { .grid-2 { grid-template-columns:1fr; } }
+
+    /* ── BOUTONS ── */
+    .btn-primary { padding:9px 18px; background:linear-gradient(135deg,#2d6be4,#1a52c4); color:#fff; border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:transform .15s; box-shadow:0 4px 12px rgba(45,107,228,.3); }
+    .btn-primary:hover { transform:translateY(-1px); }
+    .btn-secondary { padding:8px 15px; background:var(--surface2); border:1.5px solid var(--border); border-radius:10px; font-family:'Lato',sans-serif; font-size:13px; color:var(--texte-doux); cursor:pointer; transition:border-color .15s,color .15s; }
+    .btn-secondary:hover { border-color:var(--brun-light); color:var(--brun); }
+    .btn-vert { padding:8px 15px; background:rgba(26,138,90,.1); border:1.5px solid rgba(26,138,90,.25); border-radius:10px; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--vert); font-weight:600; cursor:pointer; transition:background .15s; }
+    .btn-vert:hover { background:rgba(61,107,79,.18); }
+    .btn-danger { padding:7px 13px; background:rgba(184,50,50,.06); border:1.5px solid rgba(184,50,50,.2); border-radius:9px; font-size:12px; color:var(--rouge); cursor:pointer; font-family:'Lato',sans-serif; transition:background .15s; }
+    .btn-danger:hover { background:rgba(184,50,50,.12); }
+    .btn-icon { width:34px; height:34px; border-radius:9px; border:1.5px solid var(--border); background:var(--surface2); cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+    .btn-icon:hover { border-color:var(--brun-light); }
+
+    /* ── GRAPHIQUES ── */
+    .chart-wrap { padding:18px 22px 22px; }
+    .chart-canvas-wrap { position:relative; height:150px; }
+    svg.trend-chart { width:100%; height:100%; }
+    .chart-legend { display:flex; gap:16px; margin-top:8px; }
+    .legend-item { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--texte-doux); }
+    .legend-dot { width:9px; height:9px; border-radius:50%; }
+    .nps-bars { display:flex; flex-direction:column; gap:8px; }
+    .nps-row { display:flex; align-items:center; gap:10px; }
+    .nps-label { font-size:12px; color:var(--texte-doux); width:50px; text-align:right; flex-shrink:0; }
+    .nps-bar-wrap { flex:1; background:var(--bg); border-radius:4px; height:20px; overflow:hidden; }
+    .nps-bar { height:100%; border-radius:4px; transition:width .8s cubic-bezier(.22,1,.36,1); min-width:3px; }
+    .nps-count { font-size:12px; font-weight:700; color:var(--brun); width:28px; }
+
+    /* ── LISTE COMMERCES ── */
+    .shop-item { display:grid; grid-template-columns:50px 1fr auto; align-items:center; gap:14px; padding:14px 22px; border-bottom:1px solid var(--border); transition:background .15s; }
+    .shop-item:last-child { border-bottom:none; }
+    .shop-item:hover { background:var(--surface2); }
+    .shop-emoji-badge { width:46px; height:46px; border-radius:13px; background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:21px; border:1px solid var(--border); }
+    .shop-name-list { font-weight:700; font-size:15px; color:var(--navy); margin-bottom:3px; font-family:'Syne',sans-serif; }
+    .shop-meta { font-size:12px; color:var(--texte-doux); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .slug-badge { background:var(--blue-light); border:1px solid rgba(45,107,228,.2); border-radius:6px; padding:2px 7px; font-size:11px; font-family:monospace; color:#2d6be4; }
+    .active-badge { padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; }
+    .active-badge.on { background:rgba(61,107,79,.1); color:var(--vert); }
+    .active-badge.off { background:rgba(184,50,50,.08); color:var(--rouge); }
+    .shop-actions { display:flex; gap:6px; }
+
+    /* ── MESSAGES ── */
+    .msg-item { padding:15px 22px; border-bottom:1px solid var(--border); }
+    .msg-item:last-child { border-bottom:none; }
+    .msg-item.unread { border-left:3px solid #2d6be4; }
+    .msg-header { display:flex; align-items:center; gap:8px; margin-bottom:7px; flex-wrap:wrap; }
+    .msg-shop { font-size:12px; font-weight:700; color:#2d6be4; }
+    .msg-date { font-size:11px; color:var(--texte-doux); margin-left:auto; }
+    .msg-sender { font-size:13px; color:var(--brun); font-weight:700; }
+    .msg-email { font-size:12px; color:var(--texte-doux); }
+    .msg-tags { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+    .msg-tag { font-size:11px; padding:2px 8px; border-radius:10px; background:var(--bg); border:1px solid var(--border); color:var(--texte-doux); }
+    .msg-text { font-size:13px; color:var(--texte); line-height:1.6; margin:6px 0 10px; }
+    .msg-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .reply-box { background:rgba(61,107,79,.05); border:1.5px solid rgba(61,107,79,.2); border-radius:12px; padding:14px; margin-top:12px; animation:fadeUp .3s ease; }
+    .reply-box textarea { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-family:'Lato',sans-serif; font-size:13px; color:var(--texte); background:#fff; resize:vertical; outline:none; min-height:80px; }
+    .reply-box textarea:focus { border-color:var(--vert); }
+    .reply-actions { display:flex; gap:8px; margin-top:10px; justify-content:flex-end; }
+
+    /* ── MODALE COMMERCE ── */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); backdrop-filter:blur(4px); z-index:200; display:none; align-items:center; justify-content:center; padding:24px; overflow-y:auto; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--surface); border-radius:20px; width:100%; max-width:560px; max-height:92vh; overflow-y:auto; box-shadow:0 24px 60px rgba(0,0,0,.2); animation:modalIn .3s cubic-bezier(.22,1,.36,1); }
+    @keyframes modalIn { from{opacity:0;transform:translateY(20px) scale(.97)} to{opacity:1;transform:none} }
+    .modal-header { padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--surface); z-index:1; }
+    .modal-title { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; color:var(--navy); }
+    .modal-close { width:30px; height:30px; border-radius:50%; border:none; background:var(--surface2); cursor:pointer; font-size:18px; color:var(--texte-doux); display:flex; align-items:center; justify-content:center; }
+    .modal-close:hover { background:var(--border); }
+    .modal-body { padding:22px; }
+    .modal-footer { padding:15px 22px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; background:var(--surface2); }
+
+    .form-row { margin-bottom:15px; }
+    .form-row label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--brun); margin-bottom:6px; }
+    .form-row label .hint { font-weight:300; text-transform:none; color:var(--texte-doux); }
+    .form-input { width:100%; padding:10px 13px; border:1.5px solid var(--border); border-radius:11px; font-family:'Lato',sans-serif; font-size:14px; color:var(--texte); background:var(--surface2); outline:none; transition:border-color .2s; }
+    .form-input:focus { border-color:#2d6be4; box-shadow:0 0 0 3px rgba(45,107,228,.1); }
+    .form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:15px; }
+
+    .emoji-picker { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; }
+    .emoji-opt { width:36px; height:36px; border-radius:9px; border:1.5px solid var(--border); background:var(--surface2); font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+    .emoji-opt:hover { border-color:var(--accent); }
+    .emoji-opt.selected { border-color:var(--accent); background:rgba(193,96,59,.1); box-shadow:0 0 0 2px rgba(193,96,59,.2); }
+
+    .platforms-editor { border:1.5px solid var(--border); border-radius:12px; overflow:hidden; }
+    .platform-row { display:grid; grid-template-columns:120px 1fr 34px; gap:8px; align-items:center; padding:9px 11px; border-bottom:1px solid var(--border); background:var(--surface2); }
+    .platform-row:last-child { border-bottom:none; }
+    .platform-row:nth-child(even) { background:var(--surface); }
+    .platform-row select, .platform-row input[type="url"] { padding:7px 9px; border:1.5px solid var(--border); border-radius:8px; font-family:'Lato',sans-serif; font-size:13px; color:var(--texte); background:#fff; outline:none; width:100%; }
+    .platform-row select:focus, .platform-row input:focus { border-color:var(--accent); }
+    .btn-remove-platform { width:30px; height:30px; border-radius:7px; border:none; background:rgba(184,50,50,.08); color:var(--rouge); cursor:pointer; font-size:15px; display:flex; align-items:center; justify-content:center; }
+    .btn-remove-platform:hover { background:rgba(184,50,50,.15); }
+    .btn-add-platform { width:100%; padding:9px; border:1.5px dashed var(--border); background:none; border-radius:0 0 11px 11px; color:var(--texte-doux); font-family:'Lato',sans-serif; font-size:13px; cursor:pointer; transition:background .15s; display:flex; align-items:center; justify-content:center; gap:6px; }
+    .btn-add-platform:hover { background:var(--surface2); border-color:var(--brun-light); color:var(--brun); }
+
+    .toggle-wrap { display:flex; align-items:center; gap:10px; }
+    .toggle { position:relative; width:44px; height:24px; }
+    .toggle input { opacity:0; width:0; height:0; }
+    .toggle-slider { position:absolute; inset:0; background:var(--border); border-radius:12px; cursor:pointer; transition:background .2s; }
+    .toggle-slider::before { content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; left:3px; top:3px; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+    .toggle input:checked + .toggle-slider { background:var(--vert); }
+    .toggle input:checked + .toggle-slider::before { transform:translateX(20px); }
+    .toggle-label { font-size:13px; color:var(--texte-doux); }
+
+    .qr-link-box { background:var(--blue-light); border:1px solid rgba(45,107,228,.2); border-radius:10px; padding:10px 13px; font-family:monospace; font-size:12px; color:#2d6be4; word-break:break-all; cursor:pointer; transition:background .15s; }
+    .qr-link-box:hover { background:#ede8e0; }
+    .copy-hint { font-size:11px; color:var(--texte-doux); margin-top:5px; }
+
+    /* ── MODALE INVITE ── */
+    .invite-info { background:rgba(61,107,79,.06); border:1px solid rgba(61,107,79,.18); border-radius:12px; padding:13px 15px; margin-bottom:18px; font-size:13px; color:var(--texte-doux); line-height:1.6; }
+    .invite-info strong { color:var(--vert); }
+
+    /* ── MODALE QR ── */
+    .qr-modal-content { text-align:center; }
+    .qr-modal-content h3 { font-family:'Playfair Display',serif; font-size:20px; color:var(--brun); margin-bottom:6px; }
+    .qr-modal-content p { font-size:13px; color:var(--texte-doux); margin-bottom:20px; }
+    #qr-canvas-wrap { display:flex; justify-content:center; margin-bottom:16px; }
+    #qr-canvas-wrap canvas { border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,.1); }
+    .qr-url-display { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 13px; font-family:monospace; font-size:12px; color:var(--brun-light); word-break:break-all; margin-bottom:16px; }
+    .qr-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+    /* ── CARTE IMPRIMABLE ── */
+    #print-preview { background:linear-gradient(135deg,#3d2c1e,#6b4f38); border-radius:16px; padding:28px 22px; color:#fff; max-width:280px; margin:0 auto 18px; text-align:center; }
+    .pc-logo { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.45); margin-bottom:12px; }
+    .pc-emoji { font-size:38px; margin-bottom:10px; }
+    .pc-name { font-family:'Playfair Display',serif; font-size:19px; margin-bottom:3px; }
+    .pc-cat { font-size:11px; color:rgba(255,255,255,.45); text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; }
+    .pc-score { font-family:'Playfair Display',serif; font-size:44px; color:#c9a84c; line-height:1; }
+    .pc-score-label { font-size:12px; color:rgba(255,255,255,.45); margin-bottom:14px; }
+    .pc-stars { font-size:18px; margin-bottom:3px; }
+    .pc-nb { font-size:12px; color:rgba(255,255,255,.35); margin-bottom:18px; }
+    .pc-qr { background:#fff; border-radius:10px; padding:8px; display:inline-block; }
+    .pc-cta { font-size:11px; color:rgba(255,255,255,.35); margin-top:8px; }
+
+    /* ── CAMPAGNE ── */
+    .campaign-active { background:rgba(61,107,79,.06); border:1px solid rgba(61,107,79,.2); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
+    .campaign-active h4 { font-size:13px; font-weight:700; color:var(--vert); margin-bottom:4px; }
+    .campaign-active p { font-size:13px; color:var(--texte-doux); }
+    .campaign-body { padding:20px 22px; }
+    .export-row { padding:18px 22px; display:flex; gap:10px; flex-wrap:wrap; }
+
+    /* ── DEMANDES ── */
+    .demande-item { padding:16px 22px; border-bottom:1px solid var(--border); transition:background .15s; }
+    .demande-item:last-child { border-bottom:none; }
+    .demande-item.en_attente { border-left:3px solid #2d6be4; }
+    .demande-header { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+    .demande-nom { font-weight:700; font-size:15px; color:var(--navy); font-family:'Syne',sans-serif; }
+    .demande-cat { font-size:12px; color:var(--texte-doux); }
+    .demande-date { font-size:11px; color:var(--texte-doux); margin-left:auto; }
+    .demande-email { font-size:13px; color:#2d6be4; margin-bottom:6px; }
+    .demande-msg { font-size:13px; color:var(--texte-doux); line-height:1.6; margin-bottom:12px; white-space:pre-line; }
+    .demande-status { display:inline-block; padding:3px 10px; border-radius:10px; font-size:11px; font-weight:700; }
+    .demande-status.en_attente { background:rgba(45,107,228,.1); color:#2d6be4; }
+    .demande-status.validee { background:rgba(61,107,79,.1); color:var(--vert); }
+    .demande-status.refusee { background:rgba(184,50,50,.08); color:var(--rouge); }
+    .demande-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+    .demande-slug-input { padding:7px 10px; border:1.5px solid var(--border); border-radius:9px; font-family:monospace; font-size:13px; color:var(--texte); background:var(--surface2); outline:none; width:180px; }
+    .demande-slug-input:focus { border-color:var(--accent); }
+
+    /* ── TOAST ── */
+    .toast { position:fixed; bottom:22px; right:22px; background:var(--brun); color:#fff; padding:11px 18px; border-radius:12px; font-size:14px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.2); transform:translateY(100px); opacity:0; transition:transform .3s,opacity .3s; z-index:300; }
+    .toast.show { transform:translateY(0); opacity:1; }
+
+    .empty-state { text-align:center; padding:44px 20px; color:var(--texte-doux); }
+    .empty-state .icon { font-size:38px; margin-bottom:10px; }
+    .empty-state p { font-size:13px; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    @media(max-width:600px) {
+      .admin-body { padding:14px 10px; }
+      .form-row-2 { grid-template-columns:1fr; }
+      .shop-item { grid-template-columns:42px 1fr; }
+      .shop-actions { flex-wrap:wrap; gap:4px; }
+      .stats-row { grid-template-columns:1fr 1fr; }
+      .tabs { width:100%; }
+    }
+    @media print {
+      body > *:not(#print-preview) { display:none !important; }
+      #print-preview { display:block !important; margin:0 auto; box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ LOGIN / INSCRIPTION ══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-hero">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:4px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="64" height="68" style="flex-shrink:0">
+  <path d="M100,6 L174,48 L174,148 L100,190 L26,148 L26,48 Z" fill="none" stroke="white" stroke-width="9" stroke-linejoin="miter"/>
+  <polygon points="100,6 76,48 124,48" fill="none" stroke="white" stroke-width="7" stroke-linejoin="miter"/>
+  <polygon points="100,16 114,36 100,48 86,36" fill="white"/>
+  <path d="M100,50 L160,84 L160,152 L100,186 L40,152 L40,84 Z" fill="none" stroke="white" stroke-width="6" stroke-linejoin="miter"/>
+  <rect x="66" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+  <rect x="117" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+  <path d="M 62 146 Q 100 164 138 146" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+  <polygon points="100,160 116,169 116,188 100,197 84,188 84,169" fill="#2d6be4"/>
+  <line x1="100" y1="189" x2="100" y2="174" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+  <polyline points="93,181 100,173 107,181" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff;letter-spacing:-0.5px">MonAvis<span style="color:#2d6be4">Compte</span></span></div>
+      <h1 class="login-title">Espace commerçant</h1>
+    </div>
+
+    <!-- Switcher -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-connexion" onclick="showMode('connexion')" style="position:relative;z-index:99;cursor:pointer">Se connecter</button>
+      <button class="mode-tab" id="tab-inscription" onclick="showMode('inscription')" style="position:relative;z-index:99;cursor:pointer">Créer un compte</button>
+    </div>
+
+    <div class="login-body">
+
+      <!-- MODE CONNEXION -->
+      <div id="mode-connexion">
+        <div class="login-field">
+          <label>Email</label>
+          <input type="email" class="login-input" id="login-email" placeholder="vous@exemple.fr" />
+        </div>
+        <div class="login-field">
+          <label>Mot de passe</label>
+          <input type="password" class="login-input" id="login-pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+        </div>
+        <button class="login-btn" id="login-btn" onclick="doLogin()">Se connecter →</button>
+        <p class="login-error" id="login-error"></p>
+        <p class="alert-success" id="reset-success">Un email de réinitialisation a été envoyé !</p>
+        <button class="login-forgot" onclick="doReset()">Mot de passe oublié ?</button>
+      </div>
+
+      <!-- MODE INSCRIPTION -->
+      <div id="mode-inscription" style="display:none">
+        <div id="register-form">
+          <div class="login-row-2">
+            <div class="login-field" style="margin:0 0 13px">
+              <label>Nom du commerce</label>
+              <input type="text" class="login-input" id="reg-nom" placeholder="Mon Commerce" />
+            </div>
+            <div class="login-field" style="margin:0 0 13px">
+              <label>Catégorie</label>
+              <input type="text" class="login-input" id="reg-cat" placeholder="Boulangerie…" />
+            </div>
+          </div>
+          <div class="login-field">
+            <label>Email professionnel</label>
+            <input type="email" class="login-input" id="reg-email" placeholder="vous@moncommerce.fr" />
+          </div>
+          <div class="login-field">
+            <label>Mot de passe <span class="hint">(8 caractères min.)</span></label>
+            <input type="password" class="login-input" id="reg-pwd" placeholder="••••••••" oninput="checkRegPwd()" />
+            <div class="pwd-bar"><div class="pwd-fill" id="reg-pwd-fill"></div></div>
+            <div class="pwd-hint" id="reg-pwd-hint">Entrez un mot de passe</div>
+          </div>
+          <div class="login-field">
+            <label>Confirmer le mot de passe</label>
+            <input type="password" class="login-input" id="reg-pwd2" placeholder="••••••••" />
+          </div>
+          <div class="login-field">
+            <label>Message <span class="hint">(optionnel)</span></label>
+            <textarea class="login-input" id="reg-msg" rows="2" placeholder="Présentez brièvement votre établissement…" style="resize:none;min-height:60px"></textarea>
+          </div>
+          <button class="login-btn" id="reg-btn" onclick="doRegister()">Envoyer ma demande →</button>
+          <p class="login-error" id="reg-error"></p>
+          <p style="font-size:11px;color:var(--texte-doux);margin-top:12px;text-align:center;line-height:1.6">Votre compte sera examiné et activé sous 24h.</p>
+        </div>
+        <div id="register-success" style="display:none" class="register-success">
+          <div class="s-icon">📬</div>
+          <h3>Demande envoyée !</h3>
+          <p>Votre demande a bien été reçue.<br>Vous recevrez une confirmation à <strong id="reg-success-email"></strong> une fois votre compte validé.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="admin-screen">
+  <header class="admin-header">
+    <div class="admin-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="30" height="32" style="flex-shrink:0">
+  <path d="M100,6 L174,48 L174,148 L100,190 L26,148 L26,48 Z" fill="none" stroke="white" stroke-width="9" stroke-linejoin="miter"/>
+  <polygon points="100,6 76,48 124,48" fill="none" stroke="white" stroke-width="7" stroke-linejoin="miter"/>
+  <polygon points="100,16 114,36 100,48 86,36" fill="white"/>
+  <path d="M100,50 L160,84 L160,152 L100,186 L40,152 L40,84 Z" fill="none" stroke="white" stroke-width="6" stroke-linejoin="miter"/>
+  <rect x="66" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+  <rect x="117" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+  <path d="M 62 146 Q 100 164 138 146" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+  <polygon points="100,160 116,169 116,188 100,197 84,188 84,169" fill="#2d6be4"/>
+  <line x1="100" y1="189" x2="100" y2="174" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+  <polyline points="93,181 100,173 107,181" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+      <span>MonAvis</span>Compte
+      <span class="role-badge" id="role-badge">…</span>
+    </div>
+    <div class="header-right">
+      <span class="header-user" id="header-user"></span>
+      <button class="btn-logout" onclick="doLogout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+
+    <!-- TABS (super-admin uniquement, les commerçants n'ont pas l'onglet Commerces complet ni Campagne) -->
+    <div class="tabs" id="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('tab-dashboard')">📊 Tableau de bord</button>
+      <button class="tab-btn" id="tab-btn-commerces" onclick="switchTab('tab-commerces')">🏪 Commerces</button>
+      <button class="tab-btn" onclick="switchTab('tab-messages')">💬 Messages <span id="tab-msg-badge" style="color:var(--accent)"></span></button>
+      <button class="tab-btn" id="tab-btn-campagne" onclick="switchTab('tab-campagne')">🎁 Campagne</button>
+      <button class="tab-btn" id="tab-btn-demandes" onclick="switchTab('tab-demandes')">📋 Demandes <span id="tab-demandes-badge" style="color:var(--accent)"></span></button>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div id="tab-dashboard" class="tab-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label" id="stat-label-commerces">Commerces actifs</div><div class="stat-value" id="stat-commerces">—</div><div class="stat-sub">enregistrés</div></div>
+        <div class="stat-card"><div class="stat-label">Avis reçus</div><div class="stat-value" id="stat-avis">—</div><div class="stat-sub">au total</div></div>
+        <div class="stat-card"><div class="stat-label">Messages privés</div><div class="stat-value" id="stat-messages">—</div><div class="stat-sub">dont <span id="stat-non-lus" style="color:var(--accent)">—</span> non lus</div></div>
+        <div class="stat-card"><div class="stat-label">Note moyenne</div><div class="stat-value" id="stat-note">—</div><div class="stat-sub">sur 5 étoiles</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Tendance des notes</h2>
+            <select id="chart-filter" onchange="drawChart()" style="font-family:'Lato',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:8px;padding:5px 9px;background:var(--surface);color:var(--texte);cursor:pointer">
+              <option value="all">Tous</option>
+            </select>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-canvas-wrap"><svg id="trend-svg" class="trend-chart" viewBox="0 0 400 140" preserveAspectRatio="none"></svg></div>
+            <div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background:#2d6be4"></div>Note moyenne / jour</div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Répartition des avis</h2></div>
+          <div class="chart-wrap"><div class="nps-bars" id="nps-bars"><div class="empty-state" style="padding:16px 0"><p>Chargement…</p></div></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Export des données</h2></div>
+        <div class="export-row">
+          <button class="btn-secondary" onclick="exportCSV('avis')">📥 Exporter les avis (CSV)</button>
+          <button class="btn-secondary" onclick="exportCSV('messages')">📥 Exporter les messages (CSV)</button>
+          <button class="btn-vert" onclick="openPrintCard()">🖨️ Carte imprimable</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COMMERCES (super-admin) ── -->
+    <div id="tab-commerces" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Mes commerces</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn-secondary" onclick="openInviteModal()">✉️ Inviter un commerçant</button>
+            <button class="btn-primary" onclick="openModal()">＋ Ajouter un commerce</button>
+          </div>
+        </div>
+        <div id="shop-list"><div class="empty-state"><div class="icon">⏳</div><p>Chargement…</p></div></div>
+      </div>
+    </div>
+
+    <!-- ── MESSAGES ── -->
+    <div id="tab-messages" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Messages privés reçus</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="msg-count-badge" style="font-size:13px;color:var(--texte-doux)"></span>
+            <button class="btn-secondary" onclick="markAllRead()">Tout marquer lu</button>
+          </div>
+        </div>
+        <div id="messages-list"><div class="empty-state"><div class="icon">⏳</div><p>Chargement…</p></div></div>
+      </div>
+    </div>
+
+    <!-- ── CAMPAGNE ── -->
+    <div id="tab-campagne" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">🎁 Mode Campagne</h2></div>
+        <div class="campaign-body">
+          <p style="font-size:13px;color:var(--texte-doux);margin-bottom:18px;line-height:1.6">Activez une campagne pour afficher un message spécial aux clients qui laissent 5 étoiles.</p>
+          <div id="campaign-active-banner" style="display:none" class="campaign-active">
+            <h4>🟢 Campagne en cours</h4>
+            <p id="campaign-active-text"></p>
+          </div>
+          <div class="form-row"><label>Commerce concerné</label><select class="form-input" id="camp-commerce"></select></div>
+          <div class="form-row"><label>Nom de la campagne</label><input type="text" class="form-input" id="camp-nom" placeholder="Ex : Semaine de lancement…" /></div>
+          <div class="form-row"><label>Message affiché aux clients 5⭐</label><textarea class="form-input" id="camp-message" rows="3" style="resize:vertical;min-height:80px" placeholder="Ex : Montrez cet écran pour un café offert !"></textarea></div>
+          <div class="form-row-2">
+            <div class="form-row" style="margin:0"><label>Date de début</label><input type="date" class="form-input" id="camp-debut" /></div>
+            <div class="form-row" style="margin:0"><label>Date de fin</label><input type="date" class="form-input" id="camp-fin" /></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap">
+            <button class="btn-primary" onclick="saveCampagne()">Activer →</button>
+            <button class="btn-danger" onclick="stopCampagne()">⏹ Désactiver</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DEMANDES ── -->
+    <div id="tab-demandes" class="tab-content" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Demandes d'accès</h2>
+          <span id="demandes-count" style="font-size:13px;color:var(--texte-doux)"></span>
+        </div>
+        <div id="demandes-list"><div class="empty-state"><div class="icon">⏳</div><p>Chargement…</p></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALE : COMMERCE -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title">Nouveau commerce</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label>Nom du commerce</label><input type="text" class="form-input" id="f-nom" placeholder="La Boulangerie du Coin" /></div>
+      <div class="form-row-2">
+        <div class="form-row" style="margin:0"><label>Identifiant URL <span class="hint">(sans espaces)</span></label><input type="text" class="form-input" id="f-slug" placeholder="boulangerie-du-coin" /></div>
+        <div class="form-row" style="margin:0"><label>Catégorie</label><input type="text" class="form-input" id="f-categorie" placeholder="Boulangerie · Pâtisserie" /></div>
+      </div>
+      <div class="form-row"><label>Email de contact <span class="hint">(reçoit les avis négatifs)</span></label><input type="email" class="form-input" id="f-email" placeholder="contact@moncommerce.fr" /></div>
+      <div class="form-row"><label>Emoji représentatif</label><div class="emoji-picker" id="emoji-picker"></div><input type="text" class="form-input" id="f-emoji" placeholder="🏪" style="margin-top:9px;width:90px" maxlength="4" /></div>
+      <div class="form-row"><label>Lien Google Maps</label><input type="url" class="form-input" id="f-gmaps" placeholder="https://maps.app.goo.gl/…" /></div>
+      <div class="form-row">
+        <label>Autres plateformes d'avis</label>
+        <div class="platforms-editor"><div id="platforms-rows"></div><button class="btn-add-platform" onclick="addPlatformRow()">＋ Ajouter une plateforme</button></div>
+      </div>
+      <div class="form-row"><label>Statut</label><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="f-actif" checked /><span class="toggle-slider"></span></label><span class="toggle-label">Commerce actif</span></div></div>
+      <div class="form-row" id="qr-preview" style="display:none"><label>Lien QR code</label><div class="qr-link-box" id="qr-link-display" onclick="copyQrLink()"></div><p class="copy-hint">👆 Cliquez pour copier</p></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal()">Annuler</button>
+      <button class="btn-primary" onclick="saveCommerce()">Enregistrer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : INVITER UN COMMERÇANT -->
+<div class="modal-overlay" id="invite-modal-overlay" onclick="if(event.target===this)closeInviteModal()">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <h3 class="modal-title">✉️ Inviter un commerçant</h3>
+      <button class="modal-close" onclick="closeInviteModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="invite-info">
+        <strong>Comment ça fonctionne</strong><br>
+        Le commerçant recevra un email avec un lien pour choisir son mot de passe. Il aura ensuite accès à son espace personnel sur cette page, et verra uniquement son commerce.
+      </div>
+      <div class="form-row">
+        <label>Email du commerçant</label>
+        <input type="email" class="form-input" id="invite-email" placeholder="patron@soncommerce.fr" />
+      </div>
+      <div class="form-row">
+        <label>Commerce à lui associer</label>
+        <select class="form-input" id="invite-commerce">
+          <option value="">— Sélectionner un commerce —</option>
+        </select>
+      </div>
+      <p style="font-size:12px;color:var(--texte-doux);margin-top:4px;line-height:1.6">⚠️ Si ce commerce est déjà associé à un autre compte, l'ancien accès sera remplacé.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeInviteModal()">Annuler</button>
+      <button class="btn-primary" id="invite-btn" onclick="sendInvite()">Envoyer l'invitation →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : QR CODE -->
+<div class="modal-overlay" id="qr-modal-overlay" onclick="if(event.target===this)closeQrModal()">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3 class="modal-title">📱 QR Code</h3><button class="modal-close" onclick="closeQrModal()">×</button></div>
+    <div class="modal-body">
+      <div class="qr-modal-content">
+        <h3 id="qr-modal-name"></h3><p id="qr-modal-desc"></p>
+        <div id="qr-canvas-wrap"></div>
+        <div class="qr-url-display" id="qr-url-display"></div>
+        <div class="qr-actions">
+          <button class="btn-primary" onclick="downloadQR()">⬇️ Télécharger PNG</button>
+          <button class="btn-secondary" onclick="copyQrUrl()">📋 Copier lien</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : CARTE IMPRIMABLE -->
+<div class="modal-overlay" id="print-modal-overlay" onclick="if(event.target===this)closePrintModal()">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3 class="modal-title">🖨️ Carte imprimable</h3><button class="modal-close" onclick="closePrintModal()">×</button></div>
+    <div class="modal-body">
+      <div id="print-preview">
+        <div class="pc-logo">MonAvisCompte</div>
+        <div class="pc-emoji" id="pc-emoji">🏪</div>
+        <div class="pc-name" id="pc-name">Commerce</div>
+        <div class="pc-cat" id="pc-cat">Catégorie</div>
+        <div class="pc-score" id="pc-score">—</div>
+        <div class="pc-score-label">note moyenne</div>
+        <div class="pc-stars" id="pc-stars">☆☆☆☆☆</div>
+        <div class="pc-nb" id="pc-nb">0 avis</div>
+        <div class="pc-qr" id="pc-qr-wrap"></div>
+        <div class="pc-cta">Scannez pour laisser votre avis</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <select class="form-input" id="print-select-commerce" onchange="updatePrintCard()" style="max-width:200px;font-size:13px"></select>
+        <button class="btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ CONFIG ══
+const SUPABASE_URL  = 'https://puilvawcdxahusjkmifi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1aWx2YXdjZHhhaHVzamttaWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwNzAxOTMsImV4cCI6MjA4ODY0NjE5M30.6oMsVAvMdS4DKrCX4k-5KBupmoCX83jGYWRGK2T9fkI';
+const SUPER_ADMIN_EMAIL = 'ziellcontact@gmail.com';
+const SITE_URL = 'https://monaviscompte.netlify.app';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null, isSuperAdmin = false;
+let editingId = null, allCommerces = [], allAvis = [], allMessages = [], platformsCount = 0, currentQrSlug = '';
+
+// ══ AUTH ══
+db.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'TOKEN_REFRESHED' && !session) return;
+  if (session?.user) {
+    currentUser = session.user;
+    isSuperAdmin = currentUser.email === SUPER_ADMIN_EMAIL;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-screen').style.display = 'block';
+    document.getElementById('admin-screen').style.pointerEvents = 'auto';
+    document.getElementById('header-user').textContent = currentUser.email;
+    document.getElementById('role-badge').textContent = isSuperAdmin ? '\u2605 Super Admin' : 'Commerçant';
+    document.getElementById('role-badge').className = 'role-badge ' + (isSuperAdmin ? 'super' : 'merchant');
+    adaptUIForRole();
+    loadAll();
+  } else {
+    currentUser = null;
+    isSuperAdmin = false;
+    if (event !== 'SIGNED_OUT') await db.auth.signOut();
+    document.getElementById('admin-screen').style.display = 'none';
+    document.getElementById('admin-screen').style.pointerEvents = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+});
+
+function adaptUIForRole() {
+  if (isSuperAdmin) {
+    // Super admin : s'assurer que tous les onglets sont visibles
+    document.getElementById('tab-btn-commerces').style.display = '';
+    document.getElementById('tab-btn-campagne').style.display = '';
+    document.getElementById('tab-btn-demandes').style.display = '';
+  } else {
+    document.getElementById('tab-btn-commerces').style.display = 'none';
+    document.getElementById('tab-btn-campagne').style.display = 'none';
+    document.getElementById('tab-btn-demandes').style.display = 'none';
+    document.getElementById('stat-label-commerces').textContent = 'Mon commerce';
+  }
+}
+
+function showMode(mode) {
+  document.getElementById('mode-connexion').style.display = mode === 'connexion' ? 'block' : 'none';
+  document.getElementById('mode-inscription').style.display = mode === 'inscription' ? 'block' : 'none';
+  document.getElementById('tab-connexion').classList.toggle('active', mode === 'connexion');
+  document.getElementById('tab-inscription').classList.toggle('active', mode === 'inscription');
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-pwd').value;
+  const btn   = document.getElementById('login-btn');
+  if (!email || !pwd) { showLoginError('Remplissez les deux champs.'); return; }
+  btn.disabled = true; btn.textContent = 'Connexion…';
+  const { error } = await db.auth.signInWithPassword({ email, password: pwd });
+  btn.disabled = false; btn.textContent = 'Se connecter →';
+  if (error) showLoginError('Email ou mot de passe incorrect.');
+}
+
+async function doReset() {
+  const email = document.getElementById('login-email').value.trim();
+  if (!email) { showLoginError('Entrez votre email ci-dessus d\'abord.'); return; }
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/admin.html` });
+  if (!error) {
+    document.getElementById('login-error').style.display = 'none';
+    document.getElementById('reset-success').style.display = 'block';
+  } else {
+    showLoginError('Erreur lors de l\'envoi. Vérifiez l\'email.');
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('reset-success').style.display = 'none';
+}
+
+function checkRegPwd() {
+  const pwd = document.getElementById('reg-pwd').value;
+  const fill = document.getElementById('reg-pwd-fill');
+  const hint = document.getElementById('reg-pwd-hint');
+  if (!pwd) { fill.style.width='0%'; hint.textContent='Entrez un mot de passe'; return; }
+  let score = 0;
+  if (pwd.length >= 8) score++;
+  if (/[A-Z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  const colors = ['#b83232','#e07a55','#c9a84c','#5a9470'];
+  const labels = ['Trop court','Faible','Moyen','Fort 💪'];
+  fill.style.width = (score/4*100)+'%';
+  fill.style.background = colors[score-1]||colors[0];
+  hint.textContent = labels[score-1]||labels[0];
+}
+
+async function doRegister() {
+  const nom   = document.getElementById('reg-nom').value.trim();
+  const cat   = document.getElementById('reg-cat').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pwd   = document.getElementById('reg-pwd').value;
+  const pwd2  = document.getElementById('reg-pwd2').value;
+  const msg   = document.getElementById('reg-msg').value.trim();
+  const errEl = document.getElementById('reg-error');
+  errEl.style.display = 'none';
+
+  if (!nom || !cat)   { errEl.textContent='Le nom et la catégorie sont requis.'; errEl.style.display='block'; return; }
+  if (!email)         { errEl.textContent='L\'email est requis.'; errEl.style.display='block'; return; }
+  if (pwd.length < 8) { errEl.textContent='Le mot de passe doit faire au moins 8 caractères.'; errEl.style.display='block'; return; }
+  if (pwd !== pwd2)   { errEl.textContent='Les mots de passe ne correspondent pas.'; errEl.style.display='block'; return; }
+
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+
+  const { data: authData, error: authError } = await db.auth.signUp({ email, password: pwd });
+  if (authError && !authError.message.includes('already registered')) {
+    btn.disabled = false; btn.textContent = 'Envoyer ma demande →';
+    errEl.textContent = 'Erreur : ' + authError.message; errEl.style.display = 'block'; return;
+  }
+
+  await db.from('demandes').insert({
+    nom_commerce: nom, categorie: cat, email, message: msg,
+    statut: 'en_attente', user_id: authData?.user?.id || null,
+    created_at: new Date().toISOString()
+  });
+
+  await db.auth.signOut();
+  btn.disabled = false; btn.textContent = 'Envoyer ma demande →';
+  document.getElementById('register-form').style.display = 'none';
+  document.getElementById('register-success').style.display = 'block';
+  document.getElementById('reg-success-email').textContent = email;
+}
+
+async function doLogout() {
+  await db.auth.signOut();
+}
+
+// ══ TABS ══
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('onclick')?.includes(id)));
+}
+
+// ══ CHARGEMENT ══
+async function loadAll() {
+  await Promise.all([loadCommerces(), loadAvis(), loadMessages()]);
+  drawChart(); drawNPS(); populateCampagneSelect();
+  if (isSuperAdmin) loadDemandes();
+}
+
+async function loadCommerces() {
+  let query = db.from('commerces').select('*').order('created_at', { ascending: false });
+  // RLS filtre automatiquement selon l'utilisateur connecté
+  const { data } = await query;
+  allCommerces = data || [];
+  document.getElementById('stat-commerces').textContent = allCommerces.filter(c => c.actif).length;
+  renderShopList(allCommerces);
+  populateChartFilter();
+  populateInviteSelect();
+  loadCampagne();
+}
+
+async function loadAvis() {
+  const { data } = await db.from('avis').select('*').order('created_at', { ascending: false });
+  allAvis = data || [];
+  const avg = allAvis.length ? (allAvis.reduce((s,a)=>s+a.note,0)/allAvis.length).toFixed(1) : '—';
+  document.getElementById('stat-avis').textContent = allAvis.length;
+  document.getElementById('stat-note').textContent = avg;
+}
+
+async function loadMessages() {
+  const { data } = await db.from('messages_prives').select('*, commerces(nom)').order('created_at', { ascending: false });
+  allMessages = data || [];
+  const nonLus = allMessages.filter(m => !m.lu).length;
+  document.getElementById('stat-messages').textContent = allMessages.length;
+  document.getElementById('stat-non-lus').textContent = nonLus;
+  document.getElementById('msg-count-badge').textContent = nonLus > 0 ? `${nonLus} non lu${nonLus>1?'s':''}` : 'Tous lus ✓';
+  document.getElementById('tab-msg-badge').textContent = nonLus > 0 ? ` (${nonLus})` : '';
+  renderMessages(allMessages);
+}
+
+// ══ INVITER UN COMMERÇANT ══
+function openInviteModal() {
+  document.getElementById('invite-email').value = '';
+  document.getElementById('invite-commerce').value = '';
+  document.getElementById('invite-modal-overlay').classList.add('open');
+}
+function closeInviteModal() { document.getElementById('invite-modal-overlay').classList.remove('open'); }
+
+function populateInviteSelect() {
+  const sel = document.getElementById('invite-commerce');
+  sel.innerHTML = '<option value="">— Sélectionner un commerce —</option>' +
+    allCommerces.map(c => `<option value="${c.id}">${c.nom}</option>`).join('');
+}
+
+async function sendInvite() {
+  const email = document.getElementById('invite-email').value.trim();
+  const commerceId = document.getElementById('invite-commerce').value;
+  if (!email || !commerceId) { showToast('⚠️ Email et commerce sont requis.'); return; }
+
+  const btn = document.getElementById('invite-btn');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+
+  // Inviter l'utilisateur via Supabase Auth (il reçoit un email pour choisir son mot de passe)
+  const { data, error } = await db.auth.admin?.inviteUserByEmail
+    ? db.auth.admin.inviteUserByEmail(email, { redirectTo: `${SITE_URL}/admin.html` })
+    : { data: null, error: { message: 'admin API non disponible côté client' } };
+
+  // Alternative : créer un compte avec mot de passe temporaire et envoyer reset
+  if (error) {
+    // Fallback : envoyer un email de reset (fonctionne si le compte existe déjà)
+    // Pour un nouveau compte, on utilise signUp silencieux
+    const { error: signUpError } = await db.auth.signUp({
+      email,
+      password: Math.random().toString(36).slice(2) + 'Aa1!', // mot de passe temporaire aléatoire
+      options: { emailRedirectTo: `${SITE_URL}/admin.html` }
+    });
+
+    if (signUpError && !signUpError.message.includes('already registered')) {
+      btn.disabled = false; btn.textContent = 'Envoyer l\'invitation →';
+      showToast('❌ Erreur : ' + signUpError.message); return;
+    }
+
+    // Envoyer un email de reset pour qu'il choisisse son vrai mot de passe
+    await db.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/admin.html` });
+  }
+
+  // Lier l'utilisateur au commerce — on stocke l'email pour le retrouver plus tard
+  // On met à jour le champ user_email sur le commerce en attendant que l'utilisateur active son compte
+  await db.from('commerces').update({ user_email_invite: email }).eq('id', commerceId);
+
+  btn.disabled = false; btn.textContent = 'Envoyer l\'invitation →';
+  closeInviteModal();
+  showToast(`✅ Invitation envoyée à ${email} !`);
+}
+
+// ══ GRAPHIQUES ══
+function populateChartFilter() {
+  const sel = document.getElementById('chart-filter');
+  sel.innerHTML = '<option value="all">Tous</option>' + allCommerces.map(c => `<option value="${c.id}">${c.nom}</option>`).join('');
+}
+
+function drawChart() {
+  const svg = document.getElementById('trend-svg');
+  const filter = document.getElementById('chart-filter').value;
+  const avis = filter === 'all' ? allAvis : allAvis.filter(a => a.commerce_id === filter);
+  if (!avis.length) { svg.innerHTML = '<text x="200" y="75" text-anchor="middle" fill="#c0b5a8" font-size="12" font-family="DM Sans">Aucune donnée pour l\'instant</text>'; return; }
+  // Regrouper par jour (pas par semaine) pour voir les changements immédiatement
+  const byDay = {};
+  avis.forEach(a => {
+    const d = new Date(a.created_at);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (!byDay[key]) byDay[key] = [];
+    byDay[key].push(a.note);
+  });
+  // Trier par date et prendre les 14 derniers jours avec données
+  const sorted = Object.entries(byDay).sort(([a],[b]) => a.localeCompare(b)).slice(-14);
+  const pts = sorted.map(([key, notes]) => ({ label: key.slice(5), val: notes.reduce((s,n)=>s+n,0)/notes.length }));
+  if (pts.length < 1) { svg.innerHTML = '<text x="200" y="75" text-anchor="middle" fill="#c0b5a8" font-size="12" font-family="DM Sans">Besoin de plus de données</text>'; return; }
+  // Si un seul point, dupliquer pour afficher quand même
+  if (pts.length === 1) pts.unshift({ label: '', val: pts[0].val });
+  const W=400,H=140,pad=30,xStep=(W-pad*2)/Math.max(pts.length-1,1),yScale=(H-pad*2)/4;
+  const coords = pts.map((p,i) => ({x:pad+i*xStep, y:H-pad-(p.val-1)*yScale, label:p.label}));
+  let path = `M${coords[0].x} ${coords[0].y}`;
+  coords.forEach((c,i) => { if(i>0){const p=coords[i-1];path+=` C${p.x+xStep*.4} ${p.y},${c.x-xStep*.4} ${c.y},${c.x} ${c.y}`;} });
+  const fill = path + ` L${coords[coords.length-1].x} ${H-pad} L${coords[0].x} ${H-pad} Z`;
+  svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2d6be4" stop-opacity=".25"/><stop offset="100%" stop-color="#2d6be4" stop-opacity=".02"/></linearGradient></defs>
+    ${[1,2,3,4,5].map(n=>{const y=H-pad-(n-1)*yScale;return`<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#e2e6ed" stroke-width="1"/><text x="${pad-5}" y="${y+4}" text-anchor="end" fill="#c0b5a8" font-size="10" font-family="DM Sans">${n}</text>`;}).join('')}
+    <path d="${fill}" fill="url(#cg)"/><path d="${path}" fill="none" stroke="#2d6be4" stroke-width="2.5" stroke-linecap="round"/>
+    ${coords.map((c,i)=>`<circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#2d6be4" stroke="white" stroke-width="2"/>${c.label?`<text x="${c.x}" y="${H-4}" text-anchor="middle" fill="#c0b5a8" font-size="9" font-family="DM Sans">${c.label}</text>`:''}`).join('')}`;
+}
+
+function drawNPS() {
+  const el = document.getElementById('nps-bars');
+  if (!allAvis.length) { el.innerHTML = '<div class="empty-state" style="padding:16px 0"><p>Aucun avis pour l\'instant.</p></div>'; return; }
+  const counts={5:0,4:0,3:0,2:0,1:0};
+  allAvis.forEach(a=>counts[a.note]++);
+  const max=Math.max(...Object.values(counts));
+  const colors={5:'#5a9470',4:'#80b090',3:'#c9a84c',2:'#e07a55',1:'#b83232'};
+  el.innerHTML=[5,4,3,2,1].map(n=>`<div class="nps-row"><div class="nps-label">${'⭐'.repeat(n)}</div><div class="nps-bar-wrap"><div class="nps-bar" style="width:${max?counts[n]/max*100:0}%;background:${colors[n]}"></div></div><div class="nps-count">${counts[n]}</div></div>`).join('');
+}
+
+// ══ LISTE COMMERCES ══
+function renderShopList(list) {
+  const el = document.getElementById('shop-list');
+  if (!list.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🏪</div><p>Aucun commerce.<br>Cliquez sur « Ajouter » pour commencer.</p></div>'; return; }
+  el.innerHTML = list.map(c => {
+    const avisC = allAvis.filter(a=>a.commerce_id===c.id);
+    const avg = avisC.length?(avisC.reduce((s,a)=>s+a.note,0)/avisC.length).toFixed(1):'—';
+    // Seul le proprio peut modifier ; super admin peut éditer uniquement les commerces sans propriétaire
+    const isOwner = c.user_id === currentUser?.id;
+    const canEdit = isOwner || (isSuperAdmin && !c.user_id);
+    return `<div class="shop-item">
+      <div class="shop-emoji-badge">${c.emoji||'🏪'}</div>
+      <div>
+        <div class="shop-name-list">${c.nom}</div>
+        <div class="shop-meta">
+          <span>${c.categorie||''}</span>
+          <span class="slug-badge">?id=${c.slug}</span>
+          <span class="active-badge ${c.actif?'on':'off'}">${c.actif?'● Actif':'○ Inactif'}</span>
+          <span style="color:var(--or);font-weight:700">★ ${avg}</span>
+          <span>${avisC.length} avis</span>
+        </div>
+      </div>
+      <div class="shop-actions">
+        <button class="btn-icon" title="QR Code" onclick="openQrModal('${c.id}')">📱</button>
+        ${canEdit?`<button class="btn-secondary" onclick="openModal('${c.id}')">✏️</button>`:''}
+        ${isSuperAdmin?`<button class="btn-danger" onclick="deleteCommerce('${c.id}','${c.nom.replace(/'/g,"\\'")}')">🗑</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══ MESSAGES ══
+function renderMessages(msgs) {
+  const el = document.getElementById('messages-list');
+  if (!msgs.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Aucun message privé reçu.</p></div>'; return; }
+  el.innerHTML = msgs.map(m => `
+    <div class="msg-item ${m.lu?'':'unread'}" id="msg-${m.id}">
+      <div class="msg-header">
+        <span>${'⭐'.repeat(m.note||0)}${'☆'.repeat(5-(m.note||0))}</span>
+        <span class="msg-shop">${m.commerces?.nom||'Commerce'}</span>
+        <span class="msg-date">${new Date(m.created_at).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</span>
+      </div>
+      <div><span class="msg-sender">${m.prenom||'Anonyme'}</span>${m.email?`<span class="msg-email"> — <a href="mailto:${m.email}" style="color:var(--accent)">${m.email}</a></span>`:''}</div>
+      ${m.tags?.length?`<div class="msg-tags">${m.tags.map(t=>`<span class="msg-tag">${t}</span>`).join('')}</div>`:''}
+      <p class="msg-text">${m.message||''}</p>
+      <div class="msg-actions">
+        ${!m.lu?`<button onclick="markRead('${m.id}')" class="btn-secondary" style="font-size:12px;padding:5px 12px">✓ Marquer lu</button>`:''}
+        ${m.email?`<button onclick="toggleReply('${m.id}')" class="btn-vert" style="font-size:12px;padding:5px 12px">✉️ Répondre</button>`:''}
+      </div>
+      <div id="reply-${m.id}" style="display:none">
+        <div class="reply-box">
+          <p style="font-size:12px;color:var(--texte-doux);margin-bottom:8px">Réponse à <strong>${m.prenom||'ce client'}</strong> · ${m.email||''}</p>
+          <textarea id="reply-text-${m.id}" placeholder="Écrivez votre réponse…"></textarea>
+          <div class="reply-actions">
+            <button class="btn-secondary" style="font-size:12px" onclick="document.getElementById('reply-${m.id}').style.display='none'">Annuler</button>
+            <button class="btn-vert" style="font-size:12px" onclick="sendReply('${m.id}','${(m.email||'').replace(/'/g,"\\'")}','${(m.prenom||'').replace(/'/g,"\\'")}','${(m.commerces?.nom||'').replace(/'/g,"\\'")}')">Envoyer ✉️</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleReply(id) {
+  const el = document.getElementById(`reply-${id}`);
+  el.style.display = el.style.display==='none'?'block':'none';
+  if(el.style.display==='block') document.getElementById(`reply-text-${id}`).focus();
+}
+
+function sendReply(id, email, prenom, nomCommerce) {
+  const text = document.getElementById(`reply-text-${id}`).value.trim();
+  if(!text){showToast('⚠️ Écrivez votre message.');return;}
+  const subject = encodeURIComponent(`Réponse de ${nomCommerce} à votre avis`);
+  const body = encodeURIComponent(`Bonjour ${prenom||''},\n\n${text}\n\nCordialement,\nL'équipe de ${nomCommerce}`);
+  window.open(`mailto:${email}?subject=${subject}&body=${body}`);
+  document.getElementById(`reply-${id}`).style.display='none';
+  markRead(id);
+  showToast('✉️ Messagerie ouverte !');
+}
+
+async function markRead(id) {
+  await db.from('messages_prives').update({lu:true}).eq('id',id);
+  const el = document.getElementById(`msg-${id}`);
+  if(el){el.classList.remove('unread');el.querySelector('button[onclick*="markRead"]')?.remove();}
+  allMessages = allMessages.map(m=>m.id===id?{...m,lu:true}:m);
+  const nonLus=allMessages.filter(m=>!m.lu).length;
+  document.getElementById('stat-non-lus').textContent=nonLus;
+  document.getElementById('tab-msg-badge').textContent=nonLus>0?` (${nonLus})`:'';
+}
+
+async function markAllRead() {
+  await db.from('messages_prives').update({lu:true}).eq('lu',false);
+  await loadMessages(); showToast('✓ Tous les messages marqués comme lus.');
+}
+
+// ══ QR CODE ══
+function openQrModal(id) {
+  const c=allCommerces.find(x=>x.id===id); if(!c) return;
+  currentQrSlug=c.slug;
+  const url=`${SITE_URL}/?id=${c.slug}`;
+  document.getElementById('qr-modal-name').textContent=c.nom;
+  document.getElementById('qr-modal-desc').textContent=`${c.categorie||''} · Scannez pour accéder à la page d'avis.`;
+  document.getElementById('qr-url-display').textContent=url;
+  const wrap=document.getElementById('qr-canvas-wrap'); wrap.innerHTML='';
+  new QRCode(wrap,{text:url,width:200,height:200,colorDark:'#3d2c1e',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  document.getElementById('qr-modal-overlay').classList.add('open');
+}
+function closeQrModal(){document.getElementById('qr-modal-overlay').classList.remove('open');}
+function downloadQR(){const c=document.querySelector('#qr-canvas-wrap canvas');if(!c)return;const a=document.createElement('a');a.download=`qrcode-${currentQrSlug}.png`;a.href=c.toDataURL();a.click();showToast('⬇️ QR code téléchargé !');}
+function copyQrUrl(){navigator.clipboard.writeText(document.getElementById('qr-url-display').textContent).then(()=>showToast('✅ Lien copié !'));}
+
+// ══ CARTE IMPRIMABLE ══
+function openPrintCard(){
+  const sel=document.getElementById('print-select-commerce');
+  sel.innerHTML=allCommerces.map(c=>`<option value="${c.id}">${c.nom}</option>`).join('');
+  updatePrintCard();
+  document.getElementById('print-modal-overlay').classList.add('open');
+}
+function closePrintModal(){document.getElementById('print-modal-overlay').classList.remove('open');}
+function updatePrintCard(){
+  const id=document.getElementById('print-select-commerce').value;
+  const c=allCommerces.find(x=>x.id===id); if(!c) return;
+  const avisC=allAvis.filter(a=>a.commerce_id===c.id);
+  const avg=avisC.length?avisC.reduce((s,a)=>s+a.note,0)/avisC.length:0;
+  document.getElementById('pc-emoji').textContent=c.emoji||'🏪';
+  document.getElementById('pc-name').textContent=c.nom;
+  document.getElementById('pc-cat').textContent=c.categorie||'';
+  document.getElementById('pc-score').textContent=avisC.length?avg.toFixed(1):'—';
+  document.getElementById('pc-stars').textContent=avg?('⭐'.repeat(Math.round(avg))+'☆'.repeat(5-Math.round(avg))):'☆☆☆☆☆';
+  document.getElementById('pc-nb').textContent=`${avisC.length} avis`;
+  const wrap=document.getElementById('pc-qr-wrap'); wrap.innerHTML='';
+  new QRCode(wrap,{text:`${SITE_URL}/?id=${c.slug}`,width:100,height:100,colorDark:'#3d2c1e',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+}
+
+// ══ EXPORT CSV ══
+function exportCSV(type){
+  let headers,rows,filename;
+  if(type==='avis'){
+    headers=['Commerce','Note','Tags','Commentaire','NPS','Date'];
+    rows=allAvis.map(a=>{const c=allCommerces.find(x=>x.id===a.commerce_id);return[c?.nom||'',a.note,(a.tags||[]).join('|'),a.commentaire||'',a.nps??'',new Date(a.created_at).toLocaleDateString('fr-FR')];});
+    filename='avis.csv';
+  }else{
+    headers=['Commerce','Note','Prénom','Email','Tags','Message','Lu','Date'];
+    rows=allMessages.map(m=>[m.commerces?.nom||'',m.note||'',m.prenom||'',m.email||'',(m.tags||[]).join('|'),(m.message||'').replace(/\n/g,' '),m.lu?'Oui':'Non',new Date(m.created_at).toLocaleDateString('fr-FR')]);
+    filename='messages.csv';
+  }
+  const csv=[headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=filename;a.click();
+  showToast(`📥 ${filename} téléchargé !`);
+}
+
+// ══ CAMPAGNE ══
+async function loadCampagne(){
+  try{
+    const {data}=await db.from('campagnes').select('*').eq('actif',true).maybeSingle();
+    if(data){
+      document.getElementById('campaign-active-banner').style.display='block';
+      const c=allCommerces.find(x=>x.id===data.commerce_id);
+      document.getElementById('campaign-active-text').textContent=`"${data.nom}" — ${c?.nom||''} · Du ${new Date(data.date_debut).toLocaleDateString('fr-FR')} au ${new Date(data.date_fin).toLocaleDateString('fr-FR')}`;
+      document.getElementById('camp-nom').value=data.nom||'';
+      document.getElementById('camp-message').value=data.message||'';
+      document.getElementById('camp-debut').value=data.date_debut||'';
+      document.getElementById('camp-fin').value=data.date_fin||'';
+    }
+  }catch(e){}
+}
+function populateCampagneSelect(){document.getElementById('camp-commerce').innerHTML=allCommerces.map(c=>`<option value="${c.id}">${c.nom}</option>`).join('');}
+async function saveCampagne(){
+  const nom=document.getElementById('camp-nom').value.trim(),message=document.getElementById('camp-message').value.trim(),date_debut=document.getElementById('camp-debut').value,date_fin=document.getElementById('camp-fin').value,commerce_id=document.getElementById('camp-commerce').value;
+  if(!nom||!message||!date_debut||!date_fin){showToast('⚠️ Tous les champs sont requis.');return;}
+  await db.from('campagnes').update({actif:false}).eq('actif',true);
+  const {error}=await db.from('campagnes').insert({commerce_id,nom,message,date_debut,date_fin,actif:true});
+  if(error){showToast('❌ Erreur — créez la table campagnes si nécessaire.');return;}
+  showToast('🎁 Campagne activée !'); loadCampagne();
+}
+async function stopCampagne(){
+  await db.from('campagnes').update({actif:false}).eq('actif',true);
+  document.getElementById('campaign-active-banner').style.display='none';
+  showToast('⏹ Campagne désactivée.');
+}
+
+// ══ MODALE COMMERCE ══
+function openModal(id=null){
+  editingId=id; platformsCount=0; document.getElementById('platforms-rows').innerHTML='';
+  if(id){
+    const c=allCommerces.find(x=>x.id===id); if(!c) return;
+    document.getElementById('modal-title').textContent='Modifier le commerce';
+    document.getElementById('f-nom').value=c.nom||'';
+    document.getElementById('f-slug').value=c.slug||'';
+    document.getElementById('f-categorie').value=c.categorie||'';
+    document.getElementById('f-email').value=c.email_contact||'';
+    document.getElementById('f-emoji').value=c.emoji||'';
+    document.getElementById('f-gmaps').value=c.lien_gmaps||'';
+    document.getElementById('f-actif').checked=c.actif!==false;
+    (c.plateformes||[]).forEach(p=>addPlatformRow(p.nom,p.url));
+    updateQrPreview(c.slug);
+  }else{
+    document.getElementById('modal-title').textContent='Nouveau commerce';
+    ['f-nom','f-slug','f-categorie','f-email','f-emoji','f-gmaps'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('f-actif').checked=true;
+    document.getElementById('qr-preview').style.display='none';
+  }
+  setupEmojiPicker(); setupSlugAuto();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');editingId=null;}
+function closeModalOnOverlay(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+
+function setupEmojiPicker(){
+  const picker=document.getElementById('emoji-picker'); picker.innerHTML='';
+  ['🥐','🍽️','☕','✂️','💄','🛍️','🏪','🍕','🍰','🥗','🍷','💊','🏋️','📚','🎸','🌸','🔧','🎨','🌿','🧁'].forEach(e=>{
+    const btn=document.createElement('button'); btn.type='button'; btn.className='emoji-opt'; btn.textContent=e;
+    btn.onclick=()=>{document.querySelectorAll('.emoji-opt').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');document.getElementById('f-emoji').value=e;};
+    if(document.getElementById('f-emoji').value===e)btn.classList.add('selected');
+    picker.appendChild(btn);
+  });
+}
+function setupSlugAuto(){
+  const nomEl=document.getElementById('f-nom'),slugEl=document.getElementById('f-slug');
+  if(!editingId){nomEl.oninput=()=>{slugEl.value=nomEl.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');updateQrPreview(slugEl.value);};}
+  slugEl.oninput=()=>updateQrPreview(slugEl.value);
+}
+function updateQrPreview(slug){
+  const box=document.getElementById('qr-preview'),link=document.getElementById('qr-link-display');
+  if(slug){box.style.display='block';link.textContent=`${SITE_URL}/?id=${slug}`;}else box.style.display='none';
+}
+function copyQrLink(){navigator.clipboard.writeText(document.getElementById('qr-link-display').textContent).then(()=>showToast('✅ Lien copié !'));}
+
+function addPlatformRow(nom='',url=''){
+  const row=document.createElement('div'); row.className='platform-row';
+  const id=platformsCount++;
+  row.innerHTML=`<select id="pnom-${id}"><option value="Google Maps" ${nom==='Google Maps'?'selected':''}>Google Maps</option><option value="TripAdvisor" ${nom==='TripAdvisor'?'selected':''}>TripAdvisor</option><option value="The Fork" ${nom==='The Fork'?'selected':''}>The Fork</option><option value="Yelp" ${nom==='Yelp'?'selected':''}>Yelp</option><option value="Trustpilot" ${nom==='Trustpilot'?'selected':''}>Trustpilot</option></select><input type="url" id="purl-${id}" value="${url}" placeholder="https://…" /><button type="button" class="btn-remove-platform" onclick="this.closest('.platform-row').remove()">×</button>`;
+  document.getElementById('platforms-rows').appendChild(row);
+}
+
+async function saveCommerce(){
+  const nom=document.getElementById('f-nom').value.trim(),slug=document.getElementById('f-slug').value.trim(),email=document.getElementById('f-email').value.trim();
+  if(!nom||!slug||!email){showToast('⚠️ Nom, identifiant et email sont requis.');return;}
+  const platforms=[];
+  document.querySelectorAll('.platform-row').forEach(row=>{const s=row.querySelector('select'),u=row.querySelector('input[type="url"]');if(s&&u&&u.value.trim())platforms.push({nom:s.value,url:u.value.trim(),description:'​'});});
+  const gmaps=document.getElementById('f-gmaps').value.trim();
+  if(gmaps&&!platforms.find(p=>p.nom==='Google Maps'))platforms.unshift({nom:'Google Maps',url:gmaps,description:'Le plus consulté localement'});
+  const payload={nom,slug,categorie:document.getElementById('f-categorie').value.trim(),email_contact:email,emoji:document.getElementById('f-emoji').value.trim()||'🏪',lien_gmaps:gmaps,plateformes:platforms,actif:document.getElementById('f-actif').checked};
+  let error;
+  if(editingId)({error}=await db.from('commerces').update(payload).eq('id',editingId));
+  else{payload.created_at=new Date().toISOString();({error}=await db.from('commerces').insert(payload));}
+  if(error){showToast(error.code==='23505'?'⚠️ Cet identifiant est déjà utilisé.':'❌ Erreur : '+error.message);return;}
+  showToast(editingId?'✅ Commerce mis à jour !':'✅ Commerce créé !');
+  closeModal(); await loadCommerces(); await loadAvis(); drawChart(); drawNPS();
+}
+
+async function deleteCommerce(id,nom){
+  if(!confirm(`Supprimer "${nom}" ? Cette action est irréversible.`))return;
+  await db.from('commerces').delete().eq('id',id);
+  showToast('🗑 Commerce supprimé.'); loadCommerces();
+}
+
+// ══ DEMANDES ══
+async function loadDemandes() {
+  const { data } = await db.from('demandes').select('*').order('created_at', { ascending: false });
+  const demandes = data || [];
+  const enAttente = demandes.filter(d => d.statut === 'en_attente').length;
+  document.getElementById('tab-demandes-badge').textContent = enAttente > 0 ? ` (${enAttente})` : '';
+  document.getElementById('demandes-count').textContent = `${enAttente} en attente · ${demandes.length} au total`;
+  renderDemandes(demandes);
+}
+
+function renderDemandes(list) {
+  const el = document.getElementById('demandes-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Aucune demande pour l\'instant.<br>Partagez le lien d\'inscription aux commerçants.</p><div style="margin-top:16px"><button class="btn-secondary" onclick="copyInscriptionLink()">📋 Copier le lien d\'inscription</button></div></div>';
+    return;
+  }
+  el.innerHTML = list.map(d => `
+    <div class="demande-item ${d.statut}" id="demande-${d.id}">
+      <div class="demande-header">
+        <span class="demande-nom">${d.nom_commerce}</span>
+        <span class="demande-cat">${d.categorie||''}</span>
+        <span class="demande-status ${d.statut}">${d.statut==='en_attente'?'⏳ En attente':d.statut==='validee'?'✅ Validée':'❌ Refusée'}</span>
+        <span class="demande-date">${new Date(d.created_at).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</span>
+      </div>
+      <div class="demande-email">📧 ${d.email}</div>
+      ${d.message?`<div class="demande-msg">${d.message}</div>`:''}
+      ${d.statut==='en_attente'?`
+        <div class="demande-actions">
+          <input type="text" class="demande-slug-input" id="slug-${d.id}" placeholder="id-url-du-commerce" value="${slugify(d.nom_commerce)}" />
+          <button class="btn-vert" onclick="validerDemande('${d.id}','${d.email.replace(/'/g,"\\'")}','${d.nom_commerce.replace(/'/g,"\\'")}','${(d.categorie||'').replace(/'/g,"\\'")}','${(d.user_id||'')}')">✅ Valider</button>
+          <button class="btn-danger" onclick="refuserDemande('${d.id}','${d.email.replace(/'/g,"\\'")}')">❌ Refuser</button>
+        </div>` : ''}
+    </div>`).join('');
+}
+
+function slugify(str) {
+  return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+
+async function validerDemande(id, email, nomCommerce, categorie, userId) {
+  const slug = document.getElementById(`slug-${id}`).value.trim();
+  if (!slug) { showToast('⚠️ Entrez un identifiant URL pour ce commerce.'); return; }
+
+  const { data: commerce, error: cErr } = await db.from('commerces').insert({
+    nom: nomCommerce, slug, categorie, email_contact: email,
+    emoji: '🏪', actif: true,
+    user_id: userId || null,
+    created_at: new Date().toISOString()
+  }).select().single();
+
+  if (cErr) {
+    if (cErr.code === '23505') showToast('⚠️ Cet identifiant URL est déjà utilisé, changez-le.');
+    else showToast('❌ Erreur : ' + cErr.message);
+    return;
+  }
+
+  await db.from('demandes').update({ statut: 'validee' }).eq('id', id);
+
+  const el = document.getElementById(`demande-${id}`);
+  if (el) {
+    el.className = 'demande-item validee';
+    el.querySelector('.demande-status').textContent = '✅ Validée';
+    el.querySelector('.demande-status').className = 'demande-status validee';
+    el.querySelector('.demande-actions')?.remove();
+  }
+  showToast(`✅ ${nomCommerce} validé !`);
+  loadDemandes(); loadCommerces();
+
+  // Ouvrir la modale email de validation
+  openEmailModal(email, nomCommerce);
+}
+
+function openEmailModal(email, nomCommerce) {
+  document.getElementById('email-to').value = email;
+  document.getElementById('email-subject').value = `Votre compte MonAvisCompte a été validé ✅`;
+  document.getElementById('email-body').value = 
+`Bonjour,
+
+Bonne nouvelle ! Votre demande d'accès à MonAvisCompte a été validée.
+
+Votre commerce "${nomCommerce}" est maintenant actif sur notre plateforme.
+
+Vous pouvez dès maintenant vous connecter à votre espace commerçant :
+${SITE_URL}/admin.html
+
+Utilisez l'email et le mot de passe que vous avez choisis lors de votre inscription.
+
+Une fois connecté, vous pourrez :
+• Consulter vos avis clients en temps réel
+• Répondre aux messages privés
+• Télécharger votre QR code à afficher dans votre commerce
+
+N'hésitez pas à nous contacter si vous avez des questions.
+
+Bonne continuation,
+L'équipe MonAvisCompte`;
+  document.getElementById('email-modal-overlay').classList.add('open');
+}
+
+function closeEmailModal() {
+  document.getElementById('email-modal-overlay').classList.remove('open');
+}
+
+function sendValidationEmail() {
+  const to = document.getElementById('email-to').value;
+  const subject = encodeURIComponent(document.getElementById('email-subject').value);
+  const body = encodeURIComponent(document.getElementById('email-body').value);
+  window.open(`mailto:${to}?subject=${subject}&body=${body}`);
+  closeEmailModal();
+  showToast('✉️ Messagerie ouverte !');
+}
+
+async function refuserDemande(id, email, nomCommerce) {
+  // Ouvrir la modale de refus avec email pré-rempli
+  document.getElementById('refus-to').value = email;
+  document.getElementById('refus-subject').value = `Votre demande MonAvisCompte`;
+  document.getElementById('refus-body').value =
+`Bonjour,
+
+Nous avons bien reçu votre demande d'accès à MonAvisCompte pour votre commerce "${nomCommerce||''}".
+
+Après examen, nous ne sommes pas en mesure de donner suite à votre demande pour le moment.
+
+Si vous pensez qu'il s'agit d'une erreur ou souhaitez plus d'informations, n'hésitez pas à nous répondre directement.
+
+Cordialement,
+L'équipe MonAvisCompte`;
+
+  // Stocker l'id pour confirmer le refus après envoi
+  document.getElementById('refus-modal-overlay').dataset.demandeId = id;
+  document.getElementById('refus-modal-overlay').classList.add('open');
+}
+
+function closeRefusModal() {
+  document.getElementById('refus-modal-overlay').classList.remove('open');
+}
+
+async function sendRefusEmail() {
+  const to = document.getElementById('refus-to').value;
+  const subject = encodeURIComponent(document.getElementById('refus-subject').value);
+  const body = encodeURIComponent(document.getElementById('refus-body').value);
+  const id = document.getElementById('refus-modal-overlay').dataset.demandeId;
+
+  window.open(`mailto:${to}?subject=${subject}&body=${body}`);
+
+  // Marquer comme refusée
+  await db.from('demandes').update({ statut: 'refusee' }).eq('id', id);
+  const el = document.getElementById(`demande-${id}`);
+  if (el) {
+    el.className = 'demande-item refusee';
+    el.querySelector('.demande-status').textContent = '❌ Refusée';
+    el.querySelector('.demande-status').className = 'demande-status refusee';
+    el.querySelector('.demande-actions')?.remove();
+  }
+  closeRefusModal();
+  showToast('Demande refusée.'); loadDemandes();
+}
+
+function copyInscriptionLink() {
+  navigator.clipboard.writeText(`${SITE_URL}/inscription.html`).then(() => showToast('✅ Lien copié !'));
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+
+<!-- MODALE : EMAIL VALIDATION -->
+<div class="modal-overlay" id="email-modal-overlay" onclick="if(event.target===this)closeEmailModal()">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h3 class="modal-title">✉️ Email de validation</h3>
+      <button class="modal-close" onclick="closeEmailModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--texte-doux);margin-bottom:16px;line-height:1.6">
+        Personnalisez l'email envoyé au commerçant. Cliquez sur <strong>Ouvrir ma messagerie</strong> pour l'envoyer depuis votre email.
+      </p>
+      <div class="form-row">
+        <label>Destinataire</label>
+        <input type="email" class="form-input" id="email-to" readonly style="background:var(--bg);color:var(--texte-doux)" />
+      </div>
+      <div class="form-row">
+        <label>Objet</label>
+        <input type="text" class="form-input" id="email-subject" />
+      </div>
+      <div class="form-row">
+        <label>Message</label>
+        <textarea class="form-input" id="email-body" rows="10" style="resize:vertical;min-height:220px;font-family:inherit;line-height:1.7"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeEmailModal()">Ignorer</button>
+      <button class="btn-primary" onclick="sendValidationEmail()">✉️ Ouvrir ma messagerie →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : EMAIL REFUS -->
+<div class="modal-overlay" id="refus-modal-overlay" onclick="if(event.target===this)closeRefusModal()">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h3 class="modal-title">❌ Email de refus</h3>
+      <button class="modal-close" onclick="closeRefusModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--texte-doux);margin-bottom:16px;line-height:1.6">
+        Personnalisez le message de refus avant de l'envoyer.
+      </p>
+      <div class="form-row">
+        <label>Destinataire</label>
+        <input type="email" class="form-input" id="refus-to" readonly style="background:var(--bg);color:var(--texte-doux)" />
+      </div>
+      <div class="form-row">
+        <label>Objet</label>
+        <input type="text" class="form-input" id="refus-subject" />
+      </div>
+      <div class="form-row">
+        <label>Message</label>
+        <textarea class="form-input" id="refus-body" rows="8" style="resize:vertical;min-height:180px;font-family:inherit;line-height:1.7"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeRefusModal()">Ignorer</button>
+      <button class="btn-primary" onclick="sendRefusEmail()">✉️ Ouvrir ma messagerie →</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

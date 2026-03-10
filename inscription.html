@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonAvisCompte — Demande d'accès</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brun: #0f1923; --brun-light: #1e2d3d; --or: #2d6be4;
+      --accent: #2d6be4; --vert: #1a8a5a; --rouge: #e03434;
+      --texte: #0f1923; --texte-doux: #5a6a7a;
+      --border: #e2e6ed; --bg: #f4f1ec; --surface: #fff; --surface2: #f9f7f3;
+    }
+    body { font-family:'DM Sans',sans-serif; min-height:100vh; background:linear-gradient(135deg,#0f1923 0%,#1a2b3c 100%); display:flex; align-items:center; justify-content:center; padding:24px; }
+
+    .card { background:var(--surface); border-radius:22px; width:100%; max-width:460px; box-shadow:0 24px 60px rgba(0,0,0,.25); overflow:hidden; animation:cardIn .5s cubic-bezier(.22,1,.36,1); }
+    @keyframes cardIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:none} }
+
+    .card-hero { background:linear-gradient(135deg,#0f1923,#1a2b3c); padding:32px 32px 28px; text-align:center; }
+    .logo { font-size:12px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,.5); margin-bottom:10px; }
+    .logo span { color:var(--or); }
+    .hero-title { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; color:#fff; letter-spacing:-0.5px; margin-bottom:8px; }
+    .hero-sub { font-size:13px; color:rgba(255,255,255,.55); line-height:1.6; }
+
+    .card-body { padding:28px 30px 32px; }
+
+    .steps { display:flex; justify-content:center; gap:8px; margin-bottom:24px; }
+    .step { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--texte-doux); }
+    .step-dot { width:22px; height:22px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--texte-doux); transition:all .3s; }
+    .step.active .step-dot { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .step.done .step-dot { background:var(--vert); border-color:var(--vert); color:#fff; }
+    .step-line { width:24px; height:2px; background:var(--border); border-radius:2px; }
+
+    .form-row { margin-bottom:16px; }
+    .form-row label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--brun); margin-bottom:6px; }
+    .form-row label .hint { font-weight:300; text-transform:none; color:var(--texte-doux); }
+    .form-input { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:12px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--texte); background:var(--surface2); outline:none; transition:border-color .2s,box-shadow .2s; }
+    .form-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(45,107,228,.1); }
+    .form-input::placeholder { color:#c0b5a8; }
+    .form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+    .pwd-strength { margin-top:6px; }
+    .pwd-bar { height:3px; border-radius:2px; background:var(--border); overflow:hidden; margin-bottom:4px; }
+    .pwd-fill { height:100%; border-radius:2px; transition:width .3s,background .3s; width:0%; }
+    .pwd-label { font-size:11px; color:var(--texte-doux); }
+
+    .btn { width:100%; padding:14px; border:none; border-radius:13px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:transform .2s,opacity .2s; margin-top:6px; }
+    .btn-submit { background:linear-gradient(135deg,var(--accent),#1a52c4); color:#fff; box-shadow:0 6px 20px rgba(45,107,228,.3); }
+    .btn-submit:hover:not(:disabled) { transform:translateY(-2px); }
+    .btn-submit:disabled { opacity:.5; cursor:not-allowed; }
+
+    .alert { font-size:13px; padding:11px 14px; border-radius:11px; margin-top:14px; line-height:1.5; display:none; }
+    .alert-error { background:rgba(184,50,50,.06); border:1px solid rgba(184,50,50,.2); color:var(--rouge); }
+    .alert-success { background:rgba(61,107,79,.07); border:1px solid rgba(61,107,79,.2); color:var(--vert); }
+
+    /* ÉCRAN SUCCÈS */
+    #screen-success { display:none; text-align:center; padding:10px 0; }
+    .success-icon { font-size:52px; margin-bottom:16px; animation:popIn .5s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+    .success-title { font-family:'Syne',sans-serif; font-size:22px; color:var(--brun); margin-bottom:10px; }
+    .success-text { font-size:14px; color:var(--texte-doux); line-height:1.7; }
+    .success-detail { font-size:12px; color:#c0b5a8; margin-top:16px; }
+
+    .login-link { text-align:center; margin-top:20px; font-size:13px; color:var(--texte-doux); }
+    .login-link a { color:var(--accent); text-decoration:none; font-weight:700; }
+    .login-link a:hover { text-decoration:underline; }
+
+    @media(max-width:480px) {
+      .card-body { padding:22px 20px 26px; }
+      .form-row-2 { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="card-hero">
+    <div class="logo">MonAvis<span>Compte</span></div>
+    <h1 class="hero-title">Demande d'accès</h1>
+    <p class="hero-sub">Remplissez ce formulaire. Votre demande sera examinée et vous recevrez une réponse par email sous 24h.</p>
+  </div>
+  <div class="card-body">
+
+    <!-- ÉTAPES -->
+    <div class="steps">
+      <div class="step active" id="step-1"><div class="step-dot">1</div><span>Commerce</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step-2"><div class="step-dot">2</div><span>Compte</span></div>
+      <div class="step-line"></div>
+      <div class="step" id="step-3"><div class="step-dot">3</div><span>Envoi</span></div>
+    </div>
+
+    <!-- FORMULAIRE -->
+    <div id="screen-form">
+      <!-- PAGE 1 : infos commerce -->
+      <div id="page-1">
+        <div class="form-row">
+          <label>Nom de votre commerce</label>
+          <input type="text" class="form-input" id="f-nom" placeholder="La Boulangerie du Coin" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-row" style="margin:0">
+            <label>Catégorie</label>
+            <input type="text" class="form-input" id="f-categorie" placeholder="Boulangerie, Café…" />
+          </div>
+          <div class="form-row" style="margin:0">
+            <label>Ville</label>
+            <input type="text" class="form-input" id="f-ville" placeholder="Paris, Lyon…" />
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:4px">
+          <label>Un mot sur votre commerce <span class="hint">(optionnel)</span></label>
+          <textarea class="form-input" id="f-message" rows="3" placeholder="Quelques mots sur votre établissement, ce qui vous différencie…" style="resize:vertical;min-height:72px"></textarea>
+        </div>
+        <button class="btn btn-submit" onclick="goToPage2()">Continuer →</button>
+        <p class="alert alert-error" id="error-1"></p>
+      </div>
+
+      <!-- PAGE 2 : compte -->
+      <div id="page-2" style="display:none">
+        <div class="form-row">
+          <label>Votre email professionnel</label>
+          <input type="email" class="form-input" id="f-email" placeholder="vous@votrecommerce.fr" />
+        </div>
+        <div class="form-row">
+          <label>Choisissez un mot de passe</label>
+          <input type="password" class="form-input" id="f-pwd" placeholder="8 caractères minimum" oninput="checkPwd()" />
+          <div class="pwd-strength">
+            <div class="pwd-bar"><div class="pwd-fill" id="pwd-fill"></div></div>
+            <div class="pwd-label" id="pwd-label">Entrez un mot de passe</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Confirmez le mot de passe</label>
+          <input type="password" class="form-input" id="f-pwd2" placeholder="Répétez votre mot de passe" />
+        </div>
+        <button class="btn btn-submit" id="submit-btn" onclick="submitForm()">Envoyer ma demande →</button>
+        <p class="alert alert-error" id="error-2"></p>
+        <p style="font-size:12px;color:var(--texte-doux);margin-top:12px;text-align:center;line-height:1.6">
+          Votre compte sera créé mais <strong>inactif</strong> jusqu'à validation.<br>Vous recevrez un email dès que votre demande sera traitée.
+        </p>
+      </div>
+    </div>
+
+    <!-- SUCCÈS -->
+    <div id="screen-success">
+      <div class="success-icon">📬</div>
+      <div class="success-title">Demande envoyée !</div>
+      <p class="success-text">Votre demande a bien été reçue. L'administrateur l'examinera et vous recevrez une réponse à <strong id="success-email"></strong> sous 24h.</p>
+      <p class="success-detail">Une fois validé, vous pourrez vous connecter sur cette même page avec votre email et mot de passe.</p>
+    </div>
+
+    <div class="login-link">Déjà un compte ? <a href="admin.html" style="color:#2d6be4">Se connecter →</a></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://puilvawcdxahusjkmifi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1aWx2YXdjZHhhaHVzamttaWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwNzAxOTMsImV4cCI6MjA4ODY0NjE5M30.6oMsVAvMdS4DKrCX4k-5KBupmoCX83jGYWRGK2T9fkI';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function goToPage2() {
+  const nom = document.getElementById('f-nom').value.trim();
+  const cat = document.getElementById('f-categorie').value.trim();
+  if (!nom || !cat) { showError('error-1', 'Le nom et la catégorie sont requis.'); return; }
+  document.getElementById('error-1').style.display = 'none';
+  document.getElementById('page-1').style.display = 'none';
+  document.getElementById('page-2').style.display = 'block';
+  document.getElementById('step-1').className = 'step done';
+  document.getElementById('step-2').className = 'step active';
+}
+
+function checkPwd() {
+  const pwd = document.getElementById('f-pwd').value;
+  const fill = document.getElementById('pwd-fill');
+  const label = document.getElementById('pwd-label');
+  let score = 0;
+  if (pwd.length >= 8) score++;
+  if (/[A-Z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  const colors = ['#b83232','#e07a55','#c9a84c','#5a9470'];
+  const labels = ['Trop court','Faible','Moyen','Fort 💪'];
+  if (pwd.length === 0) { fill.style.width='0%'; label.textContent='Entrez un mot de passe'; return; }
+  fill.style.width = ((score)/4*100)+'%';
+  fill.style.background = colors[score-1]||colors[0];
+  label.textContent = labels[score-1]||labels[0];
+}
+
+async function submitForm() {
+  const email = document.getElementById('f-email').value.trim();
+  const pwd   = document.getElementById('f-pwd').value;
+  const pwd2  = document.getElementById('f-pwd2').value;
+  const nom   = document.getElementById('f-nom').value.trim();
+  const cat   = document.getElementById('f-categorie').value.trim();
+  const ville = document.getElementById('f-ville').value.trim();
+  const msg   = document.getElementById('f-message').value.trim();
+
+  if (!email) { showError('error-2', 'L\'email est requis.'); return; }
+  if (pwd.length < 8) { showError('error-2', 'Le mot de passe doit faire au moins 8 caractères.'); return; }
+  if (pwd !== pwd2) { showError('error-2', 'Les mots de passe ne correspondent pas.'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+
+  // 1. Créer le compte Supabase (inactif jusqu'à validation)
+  const { data: authData, error: authError } = await db.auth.signUp({ email, password: pwd });
+  if (authError && !authError.message.includes('already registered')) {
+    btn.disabled = false; btn.textContent = 'Envoyer ma demande →';
+    showError('error-2', 'Erreur : ' + authError.message); return;
+  }
+
+  // 2. Enregistrer la demande dans la table
+  const { error: dbError } = await db.from('demandes').insert({
+    nom_commerce: nom,
+    categorie: cat,
+    email,
+    message: `Ville : ${ville||'Non renseignée'}\n\n${msg}`,
+    statut: 'en_attente',
+    user_id: authData?.user?.id || null,
+    created_at: new Date().toISOString()
+  });
+
+  btn.disabled = false; btn.textContent = 'Envoyer ma demande →';
+
+  if (dbError) { showError('error-2', 'Erreur d\'enregistrement. Réessayez.'); return; }
+
+  // Succès
+  document.getElementById('step-2').className = 'step done';
+  document.getElementById('step-3').className = 'step done';
+  document.getElementById('screen-form').style.display = 'none';
+  document.getElementById('screen-success').style.display = 'block';
+  document.getElementById('success-email').textContent = email;
+
+  // Déconnexion immédiate (le compte est inactif)
+  await db.auth.signOut();
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.style.display = 'block';
+}
+</script>
+</body>
+</html>

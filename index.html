@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonAvisCompte — Votre avis compte</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg1: #faf6ef;
+      --bg2: #f0e9dc;
+      --accent: #c1603b;
+      --accent-dark: #9a4a2b;
+      --hero1: #4a3728;
+      --hero2: #7a5c47;
+      --or: #c9a84c;
+      --texte: #2e2118;
+      --texte-doux: #6b5040;
+      --vert: #3d6b4f;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg1);
+      color: var(--texte);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.8s ease;
+    }
+
+    /* ── FONDS DYNAMIQUES PAR TYPE ── */
+    body.theme-boulangerie  { --bg1: #fdf6e8; --bg2: #f5e8c8; --accent: #c8893a; --accent-dark: #9c6620; --hero1: #5a3e1b; --hero2: #8c6030; --or: #d4a840; }
+    body.theme-restaurant   { --bg1: #f9f0f0; --bg2: #eedcdc; --accent: #9b3535; --accent-dark: #7a2020; --hero1: #3d1515; --hero2: #6e2c2c; --or: #c4954a; }
+    body.theme-cafe         { --bg1: #f5f0e8; --bg2: #e8ddc8; --accent: #7c5c38; --accent-dark: #5a3e22; --hero1: #2e1f0e; --hero2: #5c3d20; --or: #c4a060; }
+    body.theme-coiffeur     { --bg1: #f5f0f8; --bg2: #e8dcf0; --accent: #8b5ca0; --accent-dark: #6a3e80; --hero1: #2d1845; --hero2: #5c3878; --or: #b894d0; }
+    body.theme-beaute       { --bg1: #fdf0f5; --bg2: #f0d8e8; --accent: #c05080; --accent-dark: #963060; --hero1: #3d1028; --hero2: #6e2c4e; --or: #d4849e; }
+    body.theme-sport        { --bg1: #f0f5f8; --bg2: #d8e8f0; --accent: #2c7aaa; --accent-dark: #1a5a88; --hero1: #0d2d45; --hero2: #204e72; --or: #60a4c8; }
+    body.theme-epicerie     { --bg1: #f0f8f0; --bg2: #d8f0d8; --accent: #3a8a3a; --accent-dark: #286028; --hero1: #123018; --hero2: #2a5c2a; --or: #80c070; }
+    body.theme-boutique     { --bg1: #faf0f5; --bg2: #ecdce8; --accent: #a04060; --accent-dark: #783050; --hero1: #301020; --hero2: #602040; --or: #c87898; }
+    body.theme-pharmacie    { --bg1: #f0f8f5; --bg2: #d4ecE4; --accent: #2a7a60; --accent-dark: #1a5844; --hero1: #0a2820; --hero2: #1e5040; --or: #60b090; }
+    body.theme-default      { --bg1: #faf6ef; --bg2: #f0e9dc; --accent: #c1603b; --accent-dark: #9a4a2b; --hero1: #4a3728; --hero2: #7a5c47; --or: #c9a84c; }
+
+    /* Fond animé */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse at 15% 85%, rgba(var(--accent-rgb, 193,96,59),0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 15%, rgba(var(--or-rgb, 201,168,76),0.06) 0%, transparent 50%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+      transition: background 0.8s ease;
+    }
+
+    /* Motifs décoratifs par thème */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 0;
+      opacity: 0.04;
+      transition: all 0.8s ease;
+    }
+
+    body.theme-boulangerie::after {
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='30' cy='30' rx='20' ry='12' fill='none' stroke='%23c8893a' stroke-width='1.5'/%3E%3C/svg%3E");
+      opacity: 0.07;
+    }
+    body.theme-restaurant::after {
+      background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='14' fill='none' stroke='%239b3535' stroke-width='1'/%3E%3C/svg%3E");
+      opacity: 0.06;
+    }
+    body.theme-coiffeur::after {
+      background-image: url("data:image/svg+xml,%3Csvg width='50' height='50' viewBox='0 0 50 50' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10 L40 40 M40 10 L10 40' stroke='%238b5ca0' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+      opacity: 0.05;
+    }
+
+    header {
+      position: relative; z-index: 1;
+      padding: 30px 24px 0;
+      text-align: center;
+    }
+
+    .logo-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--hero1);
+      color: var(--bg1);
+      padding: 7px 18px; border-radius: 30px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0;
+      text-transform: none; margin-bottom: 24px;
+      transition: background 0.6s ease;
+    }
+    .logo-badge span { color: var(--or); }
+
+    .card-wrapper {
+      position: relative; z-index: 1;
+      max-width: 540px; margin: 0 auto;
+      padding: 0 18px 60px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.96);
+      border-radius: 24px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.10);
+      overflow: hidden;
+      animation: cardIn 0.6s cubic-bezier(0.22,1,0.36,1) both;
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-hero {
+      background: linear-gradient(135deg, var(--hero1) 0%, var(--hero2) 100%);
+      padding: 34px 30px 26px;
+      text-align: center; position: relative; overflow: hidden;
+      transition: background 0.6s ease;
+    }
+    .card-hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 70% 30%, rgba(255,255,255,0.1) 0%, transparent 60%);
+    }
+
+    .shop-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; margin: 0 auto 14px;
+      border: 3px solid rgba(255,255,255,0.2);
+      position: relative; z-index: 1;
+      transition: background 0.6s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+
+    .shop-name {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 24px; color: #fff; line-height: 1.2;
+      position: relative; z-index: 1;
+    }
+    .shop-category {
+      font-size: 11px; color: rgba(255,255,255,0.5);
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-top: 5px; position: relative; z-index: 1;
+    }
+
+    /* LOADING */
+    .loading-state {
+      text-align: center; padding: 60px 28px;
+    }
+    .loading-spinner {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 3px solid var(--bg2);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-state p { font-size: 14px; color: var(--texte-doux); }
+
+    .error-state {
+      text-align: center; padding: 60px 28px;
+    }
+    .error-state .emoji { font-size: 48px; margin-bottom: 16px; }
+    .error-state h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; color: var(--texte); margin-bottom: 8px; }
+    .error-state p { font-size: 13px; color: var(--texte-doux); line-height: 1.6; }
+
+    /* CORPS */
+    .card-body { padding: 30px 26px; }
+
+    .question-label {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 21px; color: var(--hero1);
+      text-align: center; margin-bottom: 5px; line-height: 1.4;
+    }
+    .question-sub {
+      text-align: center; font-size: 13px;
+      color: var(--texte-doux); margin-bottom: 30px;
+    }
+
+    /* ÉTOILES */
+    .stars-container {
+      display: flex; justify-content: center; gap: 8px; margin-bottom: 12px;
+    }
+    .star-btn {
+      width: 50px; height: 50px; background: none; border: none;
+      cursor: pointer; padding: 0;
+      transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .star-btn:hover { transform: scale(1.25) rotate(-5deg); }
+    .star-btn:active { transform: scale(0.9); }
+    .star-btn svg { width: 100%; height: 100%; }
+    .star-btn svg path { fill: #e0d5c5; transition: fill 0.2s; }
+    .star-btn.active svg path, .star-btn.hovered svg path { fill: var(--or); }
+
+    .rating-labels {
+      display: flex; justify-content: space-between;
+      padding: 0 2px; margin-bottom: 20px;
+    }
+    .rating-labels span {
+      font-size: 10px; color: var(--texte-doux);
+      text-align: center; width: 50px; line-height: 1.3;
+    }
+
+    .mood-bar {
+      height: 5px; background: var(--bg2); border-radius: 3px;
+      margin-bottom: 6px; overflow: hidden;
+    }
+    .mood-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(to right, var(--accent), var(--or), var(--vert));
+      width: 0%; transition: width 0.5s cubic-bezier(0.22,1,0.36,1);
+    }
+    .mood-text {
+      text-align: center; font-size: 13px; color: var(--texte-doux);
+      min-height: 18px; font-style: italic;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tags-label, .comment-label {
+      font-size: 12px; font-weight: 700; color: var(--hero1);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;
+    }
+    .tags-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag-btn {
+      padding: 6px 13px; border-radius: 20px;
+      border: 1.5px solid var(--bg2); background: var(--bg1);
+      font-size: 12px; color: var(--texte-doux); cursor: pointer;
+      transition: all 0.18s; font-family: 'DM Sans', sans-serif;
+    }
+    .tag-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tag-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+    textarea {
+      width: 100%; min-height: 100px; padding: 13px 15px;
+      border: 1.5px solid var(--bg2); border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      color: var(--texte); background: var(--bg1); resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb,193,96,59),0.12);
+    }
+    textarea::placeholder { color: #c0b5a8; }
+
+    .btn-submit {
+      width: 100%; padding: 16px 22px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: #fff; border: none; border-radius: 14px;
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18); margin-top: 24px;
+    }
+    .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.22); }
+    .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+    .btn-submit:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ÉCRAN NOTE BASSE */
+    .low-screen .card-hero { background: linear-gradient(135deg, #3b4a5a 0%, #4e6278 100%); }
+
+    .privacy-note {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(61,107,79,0.07); border: 1px solid rgba(61,107,79,0.18);
+      border-radius: 12px; padding: 11px 13px; margin-bottom: 20px;
+    }
+    .privacy-note .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .privacy-note p { font-size: 12px; color: var(--vert); line-height: 1.5; }
+
+    .contact-intro { text-align: center; margin-bottom: 22px; }
+    .contact-intro h2 {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 20px; color: var(--hero1); margin-bottom: 7px;
+    }
+    .contact-intro p { font-size: 13px; color: var(--texte-doux); line-height: 1.6; }
+
+    .contact-form { display: flex; flex-direction: column; gap: 14px; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-group label { font-size: 11px; font-weight: 700; color: var(--hero1); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    input[type="text"], input[type="email"] {
+      padding: 11px 14px; border: 1.5px solid var(--bg2); border-radius: 11px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      color: var(--texte); background: var(--bg1); outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(193,96,59,0.1); }
+
+    .btn-send {
+      padding: 15px; background: var(--vert); color: #fff; border: none;
+      border-radius: 13px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(61,107,79,0.25);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-send:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(61,107,79,0.35); }
+
+    .link-alt { text-align: center; font-size: 12px; color: #c0b5a8; margin-top: 4px; }
+    .link-alt a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+    /* ÉCRAN NOTE HAUTE */
+    .high-screen .card-hero {
+      background: linear-gradient(135deg, var(--vert) 0%, #2d5240 100%);
+    }
+
+    .platform-intro { text-align: center; margin-bottom: 22px; }
+    .platform-intro h2 {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 19px; color: var(--hero1); margin-bottom: 6px;
+    }
+    .platform-intro p { font-size: 13px; color: var(--texte-doux); line-height: 1.6; }
+
+    .platform-list { display: flex; flex-direction: column; gap: 11px; }
+    .platform-btn {
+      display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+      border-radius: 15px; background: var(--bg1); border: 1.5px solid var(--bg2);
+      text-decoration: none; transition: all 0.22s ease; cursor: pointer;
+    }
+    .platform-btn:hover {
+      border-color: var(--or); background: rgba(201,168,76,0.05);
+      transform: translateX(4px); box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    .platform-icon {
+      width: 42px; height: 42px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .platform-info { flex: 1; }
+    .platform-name { font-weight: 700; font-size: 14px; color: var(--hero1); }
+    .platform-desc { font-size: 11px; color: var(--texte-doux); margin-top: 1px; }
+    .platform-arrow { font-size: 16px; color: var(--or); }
+
+    /* CONFIRMATION */
+    .confirm-screen .card-body { text-align: center; padding: 50px 28px; }
+    .confirm-emoji { font-size: 54px; margin-bottom: 14px; animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .confirm-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; color: var(--hero1); margin-bottom: 10px; }
+    .confirm-text { font-size: 14px; color: var(--texte-doux); line-height: 1.6; }
+
+    .card-footer {
+      padding: 13px 26px 22px; text-align: center;
+      border-top: 1px solid var(--bg2);
+    }
+    .card-footer p { font-size: 11px; color: #c0b5a8; }
+
+    .fade-out { animation: fadeOut 0.3s ease forwards; }
+    @keyframes fadeOut { to { opacity: 0; transform: scale(0.97); } }
+
+    @media (max-width: 420px) {
+      .card-body { padding: 24px 18px; }
+      .card-hero { padding: 26px 18px 20px; }
+      .star-btn { width: 44px; height: 44px; }
+      .stars-container { gap: 4px; }
+    }
+  </style>
+</head>
+<body class="theme-default">
+
+<header>
+  <div class="logo-badge" style="display:inline-flex;align-items:center;gap:8px;padding:7px 18px">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="18" height="19">
+      <path d="M100,6 L174,48 L174,148 L100,190 L26,148 L26,48 Z" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter"/>
+      <polygon points="100,6 76,48 124,48" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="miter"/>
+      <polygon points="100,16 114,36 100,48 86,36" fill="currentColor"/>
+      <path d="M100,50 L160,84 L160,152 L100,186 L40,152 L40,84 Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="miter"/>
+      <rect x="66" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+      <rect x="117" y="86" width="17" height="32" rx="8.5" fill="#2d6be4"/>
+      <path d="M 62 146 Q 100 164 138 146" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <polygon points="100,160 116,169 116,188 100,197 84,188 84,169" fill="#2d6be4"/>
+      <line x1="100" y1="189" x2="100" y2="174" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+      <polyline points="93,181 100,173 107,181" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span style="font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-0.3px">MonAvis<span style="color:#2d6be4">Compte</span></span>
+  </div>
+</header>
+
+<div class="card-wrapper">
+
+  <!-- ÉCRAN 1 : NOTATION -->
+  <div class="card screen active" id="screen-rating">
+    <div class="card-hero">
+      <div class="shop-avatar" id="shop-avatar">⏳</div>
+      <div class="shop-name" id="shop-name">Chargement…</div>
+      <div class="shop-category" id="shop-category">&nbsp;</div>
+    </div>
+    <div class="card-body" id="rating-body">
+      <div class="loading-state">
+        <div class="loading-spinner"></div>
+        <p>Récupération des informations…</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉCRAN 2 : NOTE BASSE -->
+  <div class="card screen low-screen" id="screen-low">
+    <div class="card-hero">
+      <div style="font-size:38px;margin-bottom:12px;position:relative;z-index:1">💬</div>
+      <div class="shop-name" style="position:relative;z-index:1" id="low-shop-name">L'établissement</div>
+      <div class="shop-category" style="position:relative;z-index:1">veut comprendre</div>
+    </div>
+    <div class="card-body">
+      <div class="privacy-note">
+        <span class="icon">🔒</span>
+        <p>Ce message est <strong>strictement privé</strong>. Lu uniquement par le responsable, jamais publié.</p>
+      </div>
+      <div class="contact-intro">
+        <h2>Dites-nous ce qui n'a pas fonctionné</h2>
+        <p>Chaque retour est une chance de progresser. Le responsable vous lira et peut vous répondre personnellement.</p>
+      </div>
+      <div class="contact-form">
+        <div class="input-group">
+          <label>Votre prénom <span style="font-weight:300;text-transform:none">(optionnel)</span></label>
+          <input type="text" id="contact-name" placeholder="Marie, Thomas…" />
+        </div>
+        <div class="input-group">
+          <label>Votre e-mail <span style="font-weight:300;text-transform:none">(optionnel)</span></label>
+          <input type="email" id="contact-email" placeholder="vous@exemple.fr" />
+          <p style="font-size:11px;color:var(--texte-doux);margin-top:4px;line-height:1.5">🔒 Utilisé uniquement pour que le responsable puisse vous répondre. Jamais partagé ni utilisé à d'autres fins.</p>
+        </div>
+        <div class="input-group">
+          <label>Votre message</label>
+          <textarea id="contact-msg" placeholder="Décrivez ce qui n'a pas fonctionné…" rows="5"></textarea>
+        </div>
+        <button class="btn-send" onclick="sendContactMessage()">Envoyer mon message →</button>
+        <p class="link-alt">Ou <a onclick="goToPlatforms()">laisser un avis public</a> si vous préférez.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉCRAN 3 : NOTE HAUTE -->
+  <div class="card screen high-screen" id="screen-high">
+    <div class="card-hero">
+      <div style="font-size:38px;margin-bottom:12px;position:relative;z-index:1">🌟</div>
+      <div class="shop-name" style="position:relative;z-index:1" id="high-shop-name">Merci !</div>
+      <div class="shop-category" style="position:relative;z-index:1">Partagez votre enthousiasme</div>
+    </div>
+    <div class="card-body">
+      <div class="platform-intro">
+        <h2>Ça nous touche vraiment 🙏</h2>
+        <p>Un avis public aide d'autres personnes à nous découvrir — ça prend 2 minutes et ça compte énormément.</p>
+      </div>
+      <div class="platform-list" id="platform-list"></div>
+    </div>
+    <div class="card-footer">
+      <p>Votre générosité fait vivre les commerces de proximité ❤️</p>
+    </div>
+  </div>
+
+  <!-- ÉCRAN 4 : CONFIRMATION -->
+  <div class="card screen confirm-screen" id="screen-confirm">
+    <div class="card-body">
+      <div class="confirm-emoji" id="confirm-emoji">✉️</div>
+      <div class="confirm-title" id="confirm-title">Message préparé !</div>
+      <p class="confirm-text" id="confirm-text"></p>
+    </div>
+  </div>
+
+</div><!-- .card-wrapper -->
+
+<script>
+// ══════════════════════════════════════════
+//  CONFIGURATION SUPABASE
+//  Remplacez ces deux valeurs après création de votre projet
+// ══════════════════════════════════════════
+const SUPABASE_URL = 'https://puilvawcdxahusjkmifi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1aWx2YXdjZHhhaHVzamttaWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwNzAxOTMsImV4cCI6MjA4ODY0NjE5M30.6oMsVAvMdS4DKrCX4k-5KBupmoCX83jGYWRGK2T9fkI';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ══════════════════════════════════════════
+//  THÈMES PAR TYPE DE COMMERCE
+// ══════════════════════════════════════════
+const THEMES = {
+  'boulangerie': 'boulangerie',
+  'pâtisserie': 'boulangerie',
+  'restaurant': 'restaurant',
+  'bistrot': 'restaurant',
+  'brasserie': 'restaurant',
+  'café': 'cafe',
+  'coffee': 'cafe',
+  'bar': 'cafe',
+  'coiffeur': 'coiffeur',
+  'coiffure': 'coiffeur',
+  'barbier': 'coiffeur',
+  'beauté': 'beaute',
+  'esthétique': 'beaute',
+  'spa': 'beaute',
+  'sport': 'sport',
+  'fitness': 'sport',
+  'épicerie': 'epicerie',
+  'supermarché': 'epicerie',
+  'primeur': 'epicerie',
+  'boutique': 'boutique',
+  'mode': 'boutique',
+  'vêtements': 'boutique',
+  'pharmacie': 'pharmacie',
+  'parapharmacie': 'pharmacie',
+};
+
+function applyTheme(category) {
+  if (!category) return;
+  const lower = category.toLowerCase();
+  let theme = 'default';
+  for (const [keyword, themeName] of Object.entries(THEMES)) {
+    if (lower.includes(keyword)) { theme = themeName; break; }
+  }
+  document.body.className = `theme-${theme}`;
+}
+
+// ══════════════════════════════════════════
+//  TAGS PAR NOTE
+// ══════════════════════════════════════════
+const TAGS = {
+  1: ["Attente trop longue","Accueil froid","Qualité décevante","Prix trop élevés","Problème de commande","Manque de propreté"],
+  2: ["Service lent","Produit abîmé","Peu souriant","Communication floue","Commande incorrecte"],
+  3: ["Correct sans plus","Manque de chaleur","Peut mieux faire","Un peu long","Prix élevé"],
+  4: ["Bon accueil","Produits frais","Bonne ambiance","Service rapide","Bon rapport qualité/prix"],
+  5: ["Accueil chaleureux","Qualité exceptionnelle","Personnel adorable","Je reviendrai !","Coup de cœur absolu","À recommander"]
+};
+const MOODS = {
+  1:"On comprend votre déception…",
+  2:"Merci pour votre honnêteté.",
+  3:"Une expérience mitigée, c'est noté.",
+  4:"Vous avez passé un bon moment !",
+  5:"Super, ça fait vraiment chaud au cœur ! 🌟"
+};
+const CTA = {
+  1:"😕 Expliquer ce qui n'a pas fonctionné",
+  2:"💬 Envoyer mon retour en privé",
+  3:"📝 Partager mon ressenti",
+  4:"⭐ Partager mon avis public",
+  5:"🌟 Partager ce coup de cœur !"
+};
+
+// ══════════════════════════════════════════
+//  ÉTAT
+// ══════════════════════════════════════════
+let currentRating = 0;
+let selectedTags = [];
+let currentCommerce = null;
+
+// ══════════════════════════════════════════
+//  INIT — Chargement depuis Supabase
+// ══════════════════════════════════════════
+async function init() {
+  const id = new URLSearchParams(window.location.search).get('id');
+
+  if (!id) {
+    showError("Aucun commerce spécifié", "Le lien QR code semble incomplet. Demandez au commerçant un nouveau QR code.");
+    return;
+  }
+
+  try {
+    const { data, error } = await db
+      .from('commerces')
+      .select('*')
+      .eq('slug', id)
+      .eq('actif', true)
+      .single();
+
+    if (error || !data) {
+      showError("Commerce introuvable", "Ce commerce n'existe pas ou n'est plus actif. Contactez le responsable de l'établissement.");
+      return;
+    }
+
+    currentCommerce = data;
+    renderShop(data);
+
+  } catch(e) {
+    showError("Erreur de connexion", "Impossible de joindre le serveur. Vérifiez votre connexion internet.");
+  }
+}
+
+function renderShop(data) {
+  // En-tête
+  document.getElementById('shop-avatar').textContent = data.emoji || '🏪';
+  document.getElementById('shop-name').textContent = data.nom;
+  document.getElementById('shop-category').textContent = data.categorie;
+  document.title = `Votre avis — ${data.nom}`;
+
+  // Thème visuel
+  applyTheme(data.categorie);
+
+  // Corps de notation
+  document.getElementById('rating-body').innerHTML = `
+    <p class="question-label">Comment s'est passée votre visite ?</p>
+    <p class="question-sub">Votre avis nous aide à nous améliorer chaque jour.</p>
+
+    <div class="stars-container" id="stars-container">
+      ${[1,2,3,4,5].map(v => `
+        <button class="star-btn" data-value="${v}" aria-label="${v} étoile${v>1?'s':''}">
+          <svg viewBox="0 0 52 52"><path d="M26 4l5.8 12.3 13.2 1.9-9.5 9.5 2.2 13.3L26 35l-11.7 6 2.2-13.3-9.5-9.5 13.2-1.9z"/></svg>
+        </button>`).join('')}
+    </div>
+
+    <div class="rating-labels">
+      <span>Très décevant</span><span></span><span>Correct</span><span></span><span>Excellent !</span>
+    </div>
+
+    <div class="mood-bar"><div class="mood-fill" id="mood-fill"></div></div>
+    <p class="mood-text" id="mood-text">&nbsp;</p>
+
+    <div id="tags-section" style="display:none; margin-top:24px;">
+      <div class="tags-label">Ce qui vous a marqué :</div>
+      <div class="tags-grid" id="tags-grid"></div>
+    </div>
+
+    <div id="comment-section" style="display:none; margin-top:20px;">
+      <div class="comment-label">✍️ &nbsp;Un mot sur votre expérience ?</div>
+      <textarea id="comment-text" placeholder="Décrivez ce que vous avez vécu…" rows="4"></textarea>
+    </div>
+
+    <button class="btn-submit" id="btn-submit" disabled>Envoyer mon avis →</button>
+  `;
+
+  // Footer
+  document.querySelector('.card-footer') && (document.querySelector('.card-footer p').textContent = '🔒 Votre avis est traité de manière confidentielle.');
+
+  setupStars();
+}
+
+function showError(title, msg) {
+  document.getElementById('shop-avatar').textContent = '😕';
+  document.getElementById('shop-name').textContent = 'Oups…';
+  document.getElementById('shop-category').textContent = '';
+  document.getElementById('rating-body').innerHTML = `
+    <div class="error-state">
+      <div class="emoji">🔍</div>
+      <h3>${title}</h3>
+      <p>${msg}</p>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════
+//  ÉTOILES
+// ══════════════════════════════════════════
+function setupStars() {
+  document.querySelectorAll('.star-btn').forEach(star => {
+    const val = parseInt(star.dataset.value);
+    star.addEventListener('click', () => setRating(val));
+    star.addEventListener('mouseenter', () => hoverStars(val));
+    star.addEventListener('mouseleave', () => hoverStars(currentRating));
+  });
+}
+
+function hoverStars(val) {
+  document.querySelectorAll('.star-btn').forEach((s,i) => {
+    s.classList.toggle('hovered', i < val);
+  });
+}
+
+function setRating(val) {
+  currentRating = val;
+  selectedTags = [];
+
+  document.querySelectorAll('.star-btn').forEach((s,i) => {
+    s.classList.toggle('active', i < val);
+    s.classList.remove('hovered');
+  });
+
+  document.getElementById('mood-fill').style.width = (val/5*100)+'%';
+  document.getElementById('mood-text').textContent = MOODS[val];
+
+  const grid = document.getElementById('tags-grid');
+  grid.innerHTML = '';
+  TAGS[val].forEach(tag => {
+    const btn = document.createElement('button');
+    btn.className = 'tag-btn';
+    btn.textContent = tag;
+    btn.onclick = () => {
+      btn.classList.toggle('selected');
+      if (btn.classList.contains('selected')) selectedTags.push(tag);
+      else selectedTags = selectedTags.filter(t => t !== tag);
+    };
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('tags-section').style.display = 'block';
+  document.getElementById('comment-section').style.display = 'block';
+  document.getElementById('tags-section').style.animation = 'fadeUp 0.4s ease both';
+  document.getElementById('comment-section').style.animation = 'fadeUp 0.4s ease 0.1s both';
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = false;
+  btn.textContent = CTA[val];
+}
+
+// ══════════════════════════════════════════
+//  SOUMISSION
+// ══════════════════════════════════════════
+document.addEventListener('click', async (e) => {
+  if (e.target.id !== 'btn-submit') return;
+  if (!currentRating) return;
+
+  // Enregistrer l'avis dans Supabase
+  try {
+    await db.from('avis').insert({
+      commerce_id: currentCommerce.id,
+      note: currentRating,
+      tags: selectedTags,
+      commentaire: document.getElementById('comment-text')?.value?.trim() || '',
+      created_at: new Date().toISOString()
+    });
+  } catch(e) { /* silencieux — on continue */ }
+
+  document.getElementById('screen-rating').classList.add('fade-out');
+  setTimeout(() => {
+    document.getElementById('screen-rating').classList.remove('fade-out');
+    if (currentRating <= 3) {
+      document.getElementById('low-shop-name').textContent = currentCommerce.nom;
+      showScreen('screen-low');
+    } else {
+      document.getElementById('high-shop-name').textContent = currentCommerce.nom;
+      buildPlatforms();
+      showScreen('screen-high');
+    }
+  }, 300);
+});
+
+// ══════════════════════════════════════════
+//  PLATEFORMES
+// ══════════════════════════════════════════
+function buildPlatforms() {
+  const list = document.getElementById('platform-list');
+  list.innerHTML = '';
+  const platforms = currentCommerce.plateformes || [];
+
+  if (!platforms.length) {
+    list.innerHTML = '<p style="text-align:center;font-size:13px;color:var(--texte-doux);padding:20px 0">Aucun lien de plateforme configuré pour ce commerce.</p>';
+    return;
+  }
+
+  const icons = { 'Google Maps':'🗺️', 'TripAdvisor':'🦉', 'The Fork':'🍴', 'Yelp':'⭐', 'Trustpilot':'🛡️' };
+  const colors = { 'Google Maps':'#e8f0fe', 'TripAdvisor':'#f0fde8', 'The Fork':'#fff0e8', 'Yelp':'#fff5e8', 'Trustpilot':'#e8f5ff' };
+
+  platforms.forEach(p => {
+    const a = document.createElement('a');
+    a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.className = 'platform-btn';
+    a.innerHTML = `
+      <div class="platform-icon" style="background:${colors[p.nom]||'#f0f0f0'}">${icons[p.nom]||'🔗'}</div>
+      <div class="platform-info">
+        <div class="platform-name">${p.nom}</div>
+        <div class="platform-desc">${p.description||''}</div>
+      </div>
+      <div class="platform-arrow">→</div>
+    `;
+    list.appendChild(a);
+  });
+}
+
+function goToPlatforms() {
+  buildPlatforms();
+  showScreen('screen-high');
+}
+
+// ══════════════════════════════════════════
+//  CONTACT
+// ══════════════════════════════════════════
+async function sendContactMessage() {
+  const name  = document.getElementById('contact-name').value.trim();
+  const email = document.getElementById('contact-email').value.trim();
+  const msg   = document.getElementById('contact-msg').value.trim();
+
+  if (!msg) {
+    const ta = document.getElementById('contact-msg');
+    ta.focus(); ta.style.borderColor = 'var(--accent)';
+    return;
+  }
+
+  // Sauvegarder dans Supabase aussi
+  try {
+    await db.from('messages_prives').insert({
+      commerce_id: currentCommerce.id,
+      note: currentRating,
+      prenom: name,
+      email: email,
+      message: msg,
+      tags: selectedTags,
+      lu: false,
+      created_at: new Date().toISOString()
+    });
+  } catch(e) { /* silencieux */ }
+
+  // Mailto de secours
+  const subject = encodeURIComponent(`Avis client (${currentRating}★) — ${currentCommerce.nom}`);
+  const body = encodeURIComponent([
+    `Prénom : ${name||'Non renseigné'}`,
+    `Email  : ${email||'Non renseigné'}`,
+    `Note   : ${currentRating}/5`,
+    `Tags   : ${selectedTags.join(', ')||'Aucun'}`,
+    '', 'Message :', msg
+  ].join('\n'));
+  window.location.href = `mailto:${currentCommerce.email_contact}?subject=${subject}&body=${body}`;
+
+  setTimeout(() => {
+    document.getElementById('confirm-emoji').textContent = '✉️';
+    document.getElementById('confirm-title').textContent = 'Message envoyé !';
+    document.getElementById('confirm-text').textContent =
+      `${currentCommerce.nom} a reçu votre retour et vous répondra personnellement. Merci pour votre honnêteté.`;
+    showScreen('screen-confirm');
+  }, 600);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+init();
+</script>
+</body>
+</html>
